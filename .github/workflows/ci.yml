@@ -52,7 +52,7 @@ jobs:
         run: npm test
 
       - name: Install CodeSignTool
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
         run: |
           $zip = Join-Path $env:RUNNER_TEMP 'codesigntool.zip'
@@ -116,7 +116,7 @@ jobs:
         run: dir dist
 
       - name: Verify Windows signatures
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
         run: |
           $failed = $false

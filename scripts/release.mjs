@@ -24,6 +24,11 @@ console.log({ gitTag, isCI, repoName, githubRef, githubEventName });
 
 const isReleaseCommit = TEST_BUILD || isCI && repoName === 'UltimateHackingKeyboard/agent';
 
+// eSigner bills per signing: 240 signings a year on tier 1, and one Windows build
+// signs 20 times. Sign only what is actually published, otherwise a handful of CI
+// runs burns the whole annual quota.
+const shouldSign = isReleaseCommit && (Boolean(gitTag) || process.env.SIGN_ALWAYS === 'true');
+
 import fs from 'node:fs';
 import path from 'node:path';
 import {setTimeout} from 'node:timers/promises';
@@ -86,7 +91,7 @@ process.env.APPLE_TEAM_ID = APPLE_TEAM_ID
 
 let winSigntoolOptions
 
-if (isReleaseCommit) {
+if (shouldSign) {
     winSigntoolOptions = {
         publisherName: 'ULTIMATE GADGET LABORATORIES KFT.',
         sign: configuration => esignerSign(configuration.path),
