@@ -1,4 +1,4 @@
-import { exec, execSync } from 'node:child_process';
+import { exec, execFile, execSync } from 'node:child_process';
 
 import getGithubTag from './get-github-tag.mjs';
 
@@ -24,6 +24,11 @@ console.log({ gitTag, isCI, repoName, githubRef, githubEventName });
 
 const isReleaseCommit = TEST_BUILD || isCI && repoName === 'UltimateHackingKeyboard/agent';
 
+// eSigner bills per signing: 240 signings a year on tier 1, and one Windows build
+// signs 20 times. Sign only what is actually published, otherwise a handful of CI
+// runs burns the whole annual quota.
+const shouldSign = isReleaseCommit && (Boolean(gitTag) || process.env.SIGN_ALWAYS === 'true');
+
 import fs from 'node:fs';
 import path from 'node:path';
 import {setTimeout} from 'node:timers/promises';
@@ -45,7 +50,9 @@ if (process.platform === 'darwin') {
     artifactName += '.${ext}';
 } else if (process.platform === 'win32') {
     target = Platform.WINDOWS.createTarget('nsis', builder.Arch.ia32, builder.Arch.x64);
-    artifactName += '-${arch}.${ext}';
+    // No ${arch} in the name: NSIS then builds only the universal installer that
+    // carries both architectures, instead of that one plus an installer per arch.
+    artifactName += '.${ext}';
 } else if (process.platform === 'linux') {
     target = Platform.LINUX.createTarget('AppImage');
     artifactName += '-${arch}.${ext}';
@@ -86,10 +93,14 @@ process.env.APPLE_TEAM_ID = APPLE_TEAM_ID
 
 let winSigntoolOptions
 
-if (isReleaseCommit) {
+if (shouldSign) {
     winSigntoolOptions = {
         publisherName: 'ULTIMATE GADGET LABORATORIES KFT.',
-        sign: configuration => azureKeyvaultSign(configuration.path),
+        // electron-builder defaults to ['sha1', 'sha256'] and calls the sign hook
+        // once per hash, so every file would be signed (and billed) twice. SHA-1
+        // signatures only matter for Windows 7, which Electron 43 does not support.
+        signingHashAlgorithms: ['sha256'],
+        sign: configuration => esignerSign(configuration.path),
     }
 }
 
@@ -199,33 +210,51 @@ function getReleaseNotes() {
 }
 
 
-// sign only 1 file in every 2 sec
-// otherwise we got random singing error
-// maybe related issue https://github.com/vcsjones/AzureSignTool/issues/330
-const throttleAzureCodeSign = pThrottle({
+// sign only 1 file in every 2 sec, SSL.com also rate limits the signing API
+const throttleCodeSign = pThrottle({
     limit: 1,
     interval: 2000
 });
 
-const azureKeyvaultSign = throttleAzureCodeSign(async (filePath) => {
+const esignerSign = throttleCodeSign(async (filePath) => {
     const {
-        AZURE_KEY_VAULT_TENANT_ID,
-        AZURE_KEY_VAULT_CLIENT_ID,
-        AZURE_KEY_VAULT_SECRET,
-        AZURE_KEY_VAULT_URL,
-        AZURE_KEY_VAULT_CERTIFICATE,
+        ES_USERNAME,
+        ES_PASSWORD,
+        ES_CREDENTIAL_ID,
+        ES_TOTP_SECRET,
+        CODE_SIGN_TOOL_PATH,
     } = process.env;
 
-    if (!AZURE_KEY_VAULT_URL) {
+    if (!ES_USERNAME) {
         console.log('Skipping code signing, no environment variables set for that.');
         return;
     }
 
+    const codeSignToolPath = CODE_SIGN_TOOL_PATH || path.join(__dirname, 'codesigntool');
+    const javaPath = path.join(codeSignToolPath, 'jdk-11.0.2', 'bin', 'java.exe');
+    const jarDirectory = path.join(codeSignToolPath, 'jar');
+    const jarName = fs.readdirSync(jarDirectory)
+        .find(fileName => fileName.startsWith('code_sign_tool-') && fileName.endsWith('.jar'));
+
+    if (!jarName) {
+        throw new Error(`Cannot find the CodeSignTool jar in ${jarDirectory}`);
+    }
+
     return pRetry(() => new Promise((resolve, reject) => {
         console.log('Signing file', filePath);
-        const signToolPath = path.join(__dirname, 'AzureSignTool-x64-6-0-1.exe');
-        const command = `${signToolPath} sign -kvu ${AZURE_KEY_VAULT_URL} -kvi ${AZURE_KEY_VAULT_CLIENT_ID} -kvt ${AZURE_KEY_VAULT_TENANT_ID} -kvs ${AZURE_KEY_VAULT_SECRET} -kvc ${AZURE_KEY_VAULT_CERTIFICATE} -tr http://timestamp.identrust.com -v '${filePath}'`;
-        exec(command, { shell: 'powershell.exe' }, (e, stdout, stderr) => {
+        const args = [
+            '-jar', path.join(jarDirectory, jarName),
+            'sign',
+            `-username=${ES_USERNAME}`,
+            `-password=${ES_PASSWORD}`,
+            `-credential_id=${ES_CREDENTIAL_ID}`,
+            `-totp_secret=${ES_TOTP_SECRET}`,
+            `-input_file_path=${filePath}`,
+            '-override=true',
+        ];
+
+        // execFile, so the password and the TOTP secret never go through a shell
+        execFile(javaPath, args, { windowsHide: true }, (e, stdout, stderr) => {
             if (e instanceof Error) {
                 console.error(e);
                 return reject(e);
@@ -233,15 +262,14 @@ const azureKeyvaultSign = throttleAzureCodeSign(async (filePath) => {
 
             if (stderr) {
                 console.error(stderr);
-                return reject(new Error(stderr));
             }
 
-            if (stdout.indexOf('Signing completed successfully') > -1) {
+            if (/code signed successfully/i.test(stdout)) {
                 console.log(stdout);
                 return resolve();
             }
 
-            return reject(new Error(stdout));
+            return reject(new Error(stdout || stderr || 'CodeSignTool produced no output'));
         })
     }),
         {
