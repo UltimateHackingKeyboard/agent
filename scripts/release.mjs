@@ -50,7 +50,9 @@ if (process.platform === 'darwin') {
     artifactName += '.${ext}';
 } else if (process.platform === 'win32') {
     target = Platform.WINDOWS.createTarget('nsis', builder.Arch.ia32, builder.Arch.x64);
-    artifactName += '-${arch}.${ext}';
+    // No ${arch} in the name: NSIS then builds only the universal installer that
+    // carries both architectures, instead of that one plus an installer per arch.
+    artifactName += '.${ext}';
 } else if (process.platform === 'linux') {
     target = Platform.LINUX.createTarget('AppImage');
     artifactName += '-${arch}.${ext}';
