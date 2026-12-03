@@ -48,6 +48,16 @@ jobs:
       - name: Run test
         run: npm test
 
+      - name: Install CodeSignTool
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'codesigntool.zip'
+          Invoke-WebRequest -Uri 'https://www.ssl.com/download/codesigntool-for-windows/' -OutFile $zip
+          $destination = Join-Path $env:GITHUB_WORKSPACE 'codesigntool'
+          Expand-Archive -Path $zip -DestinationPath $destination -Force
+          "CODE_SIGN_TOOL_PATH=$destination" >> $env:GITHUB_ENV
+
       - name: Release
         run: npm run release
         env:
@@ -55,6 +65,11 @@ jobs:
           CERT_IV: ${{ secrets.CERT_IV }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_ID_PASS }}
+          ES_USERNAME: ${{ secrets.ES_USERNAME }}
+          ES_PASSWORD: ${{ secrets.ES_PASSWORD }}
+          ES_CREDENTIAL_ID: ${{ secrets.ES_CREDENTIAL_ID }}
+          ES_TOTP_SECRET: ${{ secrets.ES_TOTP_SECRET }}
+          # kept until the first SSL.com-signed release ships, for rollback
           AZURE_KEY_VAULT_CERTIFICATE: ${{ secrets.AZURE_KEY_VAULT_CERTIFICATE }}
           AZURE_KEY_VAULT_CLIENT_ID: ${{ secrets.AZURE_KEY_VAULT_CLIENT_ID }}
           AZURE_KEY_VAULT_SECRET: ${{ secrets.AZURE_KEY_VAULT_SECRET }}
