@@ -20,6 +20,9 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     strategy:
+      # one platform failing (e.g. a notarization agreement) must not cancel the
+      # other platforms' builds: every OS produces its own artifacts
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-latest]
 
