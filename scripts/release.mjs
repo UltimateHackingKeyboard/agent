@@ -94,6 +94,10 @@ let winSigntoolOptions
 if (shouldSign) {
     winSigntoolOptions = {
         publisherName: 'ULTIMATE GADGET LABORATORIES KFT.',
+        // electron-builder defaults to ['sha1', 'sha256'] and calls the sign hook
+        // once per hash, so every file would be signed (and billed) twice. SHA-1
+        // signatures only matter for Windows 7, which Electron 43 does not support.
+        signingHashAlgorithms: ['sha256'],
         sign: configuration => esignerSign(configuration.path),
     }
 }
