@@ -115,6 +115,22 @@ jobs:
         if: runner.os == 'Windows'
         run: dir dist
 
+      - name: Verify Windows signatures
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $failed = $false
+          Get-ChildItem dist -Filter 'UHK.Agent-*-win*.exe' | ForEach-Object {
+            $signature = Get-AuthenticodeSignature $_.FullName
+            Write-Host "$($_.Name): $($signature.Status) | $($signature.SignerCertificate.Subject)"
+            if ($signature.Status -ne 'Valid') {
+              $failed = $true
+            }
+          }
+          if ($failed) {
+            throw 'At least one installer has an invalid Authenticode signature'
+          }
+
       - name: Upload Windows installer artifacts
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v7.0.1
