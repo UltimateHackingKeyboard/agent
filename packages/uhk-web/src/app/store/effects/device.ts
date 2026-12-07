@@ -13,6 +13,7 @@ import {
     HOST_CONNECTION_COUNT_MAX,
     IpcResponse,
     isUserConfigVersionHigherThanFirmware,
+    LogService,
     NotificationType,
     shouldUpgradeFirmware,
     UdevRulesInfo,
@@ -67,6 +68,7 @@ import {
 } from '../actions/dongle-pairing.action';
 import {
     AppState,
+    deviceConfigurationLoaded,
     deviceConnected,
     getConnectedDevice,
     getHardwareConfiguration,
@@ -94,6 +96,7 @@ export class DeviceEffects {
     private readonly dataStorageRepository = inject(DataStorageRepositoryService);
     private readonly defaultUserConfigurationService = inject(DefaultUserConfigurationService);
     private readonly deviceRendererService = inject(DeviceRendererService);
+    private readonly logService = inject(LogService);
     private readonly router = inject(Router);
     private readonly store = inject<Store<AppState>>(Store);
 
@@ -477,11 +480,21 @@ export class DeviceEffects {
     updateFirmware$ = createEffect(() => this.actions$
         .pipe(
             ofType<UpdateFirmwareAction>(ActionTypes.UpdateFirmware),
-            withLatestFrom(this.store.select(getUserConfiguration)),
-            tap(([action, userConfig]) => this.deviceRendererService.updateFirmware({
-                userConfig: userConfig.toJsonObject(),
-                forceUpgrade: action.payload,
-            }))
+            withLatestFrom(
+                this.store.select(getUserConfiguration),
+                this.store.select(deviceConfigurationLoaded),
+            ),
+            tap(([action, userConfig, configurationLoaded]) => {
+                if (!configurationLoaded) {
+                    this.logService.misc('[DeviceEffects] Ignoring firmware update request, the device configuration has not been loaded yet.');
+                    return;
+                }
+
+                this.deviceRendererService.updateFirmware({
+                    userConfig: userConfig.toJsonObject(),
+                    forceUpgrade: action.payload,
+                });
+            })
         ),
     { dispatch: false }
     );

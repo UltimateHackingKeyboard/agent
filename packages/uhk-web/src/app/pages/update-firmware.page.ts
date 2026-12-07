@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { Observable } from 'rxjs';
 
-import { AppState, upgradeFirmwareTooltip } from '../store';
+import { AppState, deviceConfigurationLoaded, upgradeFirmwareTooltip } from '../store';
 import { SkipFirmwareUpgradeAction, UpdateFirmwareAction } from '../store/actions/device';
 
 @Component({
@@ -14,13 +14,20 @@ import { SkipFirmwareUpgradeAction, UpdateFirmwareAction } from '../store/action
             <div class="text-center">
                 <h1>Update Firmware</h1>
                 <p class="mt-3">Agent supports a <span class="text-dotted" [ngbTooltip]="upgradeFirmwareTooltip$ | async">new configuration version</span>. If you want to save new configurations, you must update the firmware.</p>
-                <a class="btn btn-primary btn-lg mt-2"
-                   routerLink="/device/firmware"
-                   (click)="onUpdate()"
-                >
-                    Update Firmware
-                </a>
-
+                <ng-container *ngIf="{ configurationLoaded: (configurationLoaded$ | async) } as viewModel">
+                    <a class="btn btn-primary btn-lg mt-2"
+                       routerLink="/device/firmware"
+                       [class.disabled]="!viewModel.configurationLoaded"
+                       [attr.aria-disabled]="!viewModel.configurationLoaded"
+                       [attr.tabindex]="viewModel.configurationLoaded ? null : -1"
+                       (click)="onUpdate()"
+                    >
+                        Update Firmware
+                    </a>
+                    <p class="mt-3 text-muted" *ngIf="!viewModel.configurationLoaded">
+                        Loading the keyboard configuration before the update...
+                    </p>
+                </ng-container>
             </div>
         </div>
 
@@ -32,11 +39,13 @@ import { SkipFirmwareUpgradeAction, UpdateFirmwareAction } from '../store/action
 })
 export class UpdateFirmwarePageComponent {
     upgradeFirmwareTooltip$: Observable<string>;
+    configurationLoaded$: Observable<boolean>;
 
     private readonly store = inject<Store<AppState>>(Store);
 
     constructor() {
         this.upgradeFirmwareTooltip$ = this.store.select(upgradeFirmwareTooltip);
+        this.configurationLoaded$ = this.store.select(deviceConfigurationLoaded);
     }
 
     onUpdate(): void {
