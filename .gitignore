@@ -13,3 +13,5 @@ repos/
 !smart-macro-docs/node_modules/**/dist
 build-dir/
 .flatpak-builder/
+# Local staging copy of the Flathub submission files
+packaging/flatpak/com.ultimategadgetlabs.agent/
