@@ -82,5 +82,12 @@
     "release": "node scripts/release.mjs",
     "clean": "lerna run clean && rimraf ./node_modules ./dist ./tmp",
     "convert-user-config-to-bin": "cross-env TS_NODE_PROJECT=./packages/usb/tsconfig.json node --loader ts-node/esm ./packages/usb/user-config-json-to-bin.ts"
+  },
+  "allowScripts": {
+    "@serialport/bindings-cpp@13.0.0": true,
+    "electron@43.8.7": true,
+    "electron-winstaller@5.4.0": true,
+    "esbuild@0.28.1": true,
+    "node-hid@3.4.0": true
   }
 }

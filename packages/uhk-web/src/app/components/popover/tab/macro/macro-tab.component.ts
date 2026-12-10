@@ -14,7 +14,7 @@ import {
 import { faCirclePlus, faCircleMinus, faPlus, faUpRightFromSquare } from '@fortawesome/free-solid-svg-icons';
 import { Store } from '@ngrx/store';
 import { Subscription } from 'rxjs';
-import { copyRgbColor, KeyAction, Keymap, Macro, MacroArgumentAction, PlayMacroAction } from 'uhk-common';
+import { copyRgbColor, KeyAction, Keymap, Macro, MacroArgumentAction, MacroArgumentDeclaration, parseMacroArgumentDeclarations, PlayMacroAction } from 'uhk-common';
 
 import { Tab } from '../tab';
 import { faBracketsWithDots } from '../../../../custom-fa-icons/index';
@@ -52,6 +52,7 @@ export class MacroTabComponent extends Tab implements OnInit, OnChanges, OnDestr
     selectedMacroIndex: number;
     showMacroArguments = false;
     showMacroArgumentsTooltip: string;
+    macroArgumentDeclarations: MacroArgumentDeclaration[] = [];
 
     private readonly cdRef = inject(ChangeDetectorRef);
     private readonly store = inject<Store<AppState>>(Store);
@@ -83,6 +84,7 @@ export class MacroTabComponent extends Tab implements OnInit, OnChanges, OnDestr
 
     onChange(id: string) {
         this.selectedMacroIndex = +id;
+        this.applyMacroArgumentDeclarations();
     }
 
     keyActionValid(): boolean {
@@ -92,14 +94,14 @@ export class MacroTabComponent extends Tab implements OnInit, OnChanges, OnDestr
     fromKeyAction(keyAction: KeyAction): boolean {
         if (!(keyAction instanceof PlayMacroAction)) {
             this.playMacroAction = new PlayMacroAction();
+            this.macroArgumentDeclarations = [];
             this.calculateMacroArgumentsTooltip();
             return false;
         }
         this.playMacroAction = new PlayMacroAction(keyAction);
         this.selectedMacroIndex = this.macros.findIndex(macro => this.playMacroAction.macroId === macro.id);
 
-        this.showMacroArguments = this.playMacroAction.macroArguments.length > 0
-        this.calculateMacroArgumentsTooltip();
+        this.applyMacroArgumentDeclarations();
 
         return true;
     }
@@ -143,6 +145,22 @@ export class MacroTabComponent extends Tab implements OnInit, OnChanges, OnDestr
         }
     }
 
+    get hasMacroArgumentDeclarations(): boolean {
+        return this.macroArgumentDeclarations.length > 0;
+    }
+
+    getMacroArgumentLabel(index: number): string {
+        const declaration = this.macroArgumentDeclarations[index];
+
+        return declaration?.description || `$macroArg.${index + 1}`;
+    }
+
+    getMacroArgumentTooltip(index: number): string {
+        const declaration = this.macroArgumentDeclarations[index];
+
+        return declaration ? `${declaration.name} (${declaration.type})` : null;
+    }
+
     trackByMacroArgumentsFn(index: number): string {
         return index.toString();
     }
@@ -151,6 +169,31 @@ export class MacroTabComponent extends Tab implements OnInit, OnChanges, OnDestr
         const macroArgument = new MacroArgumentAction(this.playMacroAction.macroArguments[index]);
         macroArgument.value = value;
         this.playMacroAction.macroArguments[index] = macroArgument;
+    }
+
+    private applyMacroArgumentDeclarations(): void {
+        const macro = this.macros[this.selectedMacroIndex];
+        this.macroArgumentDeclarations = macro ? parseMacroArgumentDeclarations(macro) : [];
+
+        if (this.hasMacroArgumentDeclarations) {
+            this.resizeMacroArguments(this.macroArgumentDeclarations.length);
+            this.showMacroArguments = true;
+        }
+
+        this.calculateMacroArgumentsTooltip();
+    }
+
+    private resizeMacroArguments(count: number): void {
+        const existingArguments = this.playMacroAction.macroArguments;
+        const resizedArguments: MacroArgumentAction[] = [];
+
+        for (let i = 0; i < count; i++) {
+            const macroArgument = new MacroArgumentAction();
+            macroArgument.value = existingArguments[i]?.value ?? '';
+            resizedArguments.push(macroArgument);
+        }
+
+        this.playMacroAction.macroArguments = resizedArguments;
     }
 
     private calculateMacroArgumentsTooltip(): void {
