@@ -1,4 +1,5 @@
 import { KEYID_ABBREVIATIONS, SCANCODE_ABBREVIATIONS } from './macro-arg-value-abbreviations.js';
+import { FIRMWARE_SHORTCUT_CHARACTERS } from './scancode-shortcut-conversion.js';
 
 /**
  * MODMASK letters from the reference manual grammar:
@@ -69,5 +70,8 @@ export function isValidShortcut(value: string): boolean {
 }
 
 function isValidScancode(value: string): boolean {
-    return value.length === 1 || SCANCODE_ABBREVIATIONS.has(value);
+    // The firmware's parseAbbrev() accepts a single character only when it is
+    // one CharacterToScancode() recognizes; anything longer must be a
+    // SCANCODE_ABBREV member.
+    return (value.length === 1 && FIRMWARE_SHORTCUT_CHARACTERS.has(value)) || SCANCODE_ABBREVIATIONS.has(value);
 }

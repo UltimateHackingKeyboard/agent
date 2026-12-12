@@ -16,6 +16,9 @@ import { Store } from '@ngrx/store';
 import { Subscription } from 'rxjs';
 import {
     copyRgbColor,
+    deserializeScancodePart,
+    getScancodeOptionCharacterString,
+    getScancodeOptionFirmwareString,
     getScancodesForKeyLanguage,
     KeyAction,
     KeyLanguage,
@@ -24,7 +27,9 @@ import {
     Macro,
     MacroArgumentAction,
     MacroArgumentDeclaration,
+    MODMASK_LETTER_BY_MODIFIER,
     parseMacroArgumentDeclarations,
+    parseModmask,
     PlayMacroAction,
     validateMacroArgumentValue,
     KEYID_ABBREVIATIONS,
@@ -39,17 +44,6 @@ import { SelectedKeyModel } from '../../../../models';
 import { RemapInfo } from '../../../../models/remap-info';
 import { SelectOptionData } from '../../../../models/select-option-data';
 import { ScancodeSelectOption } from '../keypress/scancode-select';
-
-const MODMASK_LETTER_BY_MODIFIER: Record<number, string> = {
-    [KeyModifiers.leftShift]: 'S',
-    [KeyModifiers.leftCtrl]: 'C',
-    [KeyModifiers.leftAlt]: 'A',
-    [KeyModifiers.leftGui]: 'G',
-    [KeyModifiers.rightShift]: 'RS',
-    [KeyModifiers.rightCtrl]: 'RC',
-    [KeyModifiers.rightAlt]: 'RA',
-    [KeyModifiers.rightGui]: 'RG',
-};
 
 @Component({
     selector: 'macro-tab',
@@ -321,36 +315,57 @@ export class MacroTabComponent extends Tab implements OnInit, OnChanges, OnDestr
         const modmask = dashIndex === -1 ? '' : value.slice(0, dashIndex);
         const scancodePart = dashIndex === -1 ? value : value.slice(dashIndex + 1);
 
+        const { optionId, shift } = deserializeScancodePart(scancodePart, this.scanCodeOptions.map(option => ({
+            id: option.id,
+            code: this.getOptionScancodeCode(option),
+            type: option.additional?.type ?? 'basic',
+            text: option.text,
+        })));
+
+        const checkedModifiers = parseModmask(modmask);
         this.argumentModifierModels[index].forEach(modifier => {
-            modifier.checked = this.hasModmaskLetter(modmask, modifier.value);
+            modifier.checked = checkedModifiers.has(modifier.value)
+                || (shift && modifier.value === KeyModifiers.leftShift);
         });
 
-        this.scancodeSelectedIds[index] = this.findScancodeOptionId(scancodePart);
-    }
-
-    private hasModmaskLetter(modmask: string, modifierValue: KeyModifiers): boolean {
-        const isRightHand = modifierValue >= KeyModifiers.rightCtrl;
-        const letter = MODMASK_LETTER_BY_MODIFIER[modifierValue];
-
-        return isRightHand ? modmask.includes('R' + letter) : modmask.includes(letter);
-    }
-
-    private findScancodeOptionId(scancodePart: string): string {
-        if (!scancodePart) {
-            return '';
-        }
-
-        return this.scanCodeOptions.find(option => option.text === scancodePart)?.id ?? '';
+        this.scancodeSelectedIds[index] = optionId;
     }
 
     private serializeScancodeArgument(index: number): void {
-        const modmask = this.modifiersToModmask(this.argumentModifierModels[index] ?? []);
-        const scancodePart = this.scancodeSelectedIds[index]
-            ? this.scanCodeOptions.find(option => option.id === this.scancodeSelectedIds[index])?.text ?? ''
+        const modifiers = this.argumentModifierModels[index] ?? [];
+        const modmask = this.modifiersToModmask(modifiers);
+        const isLeftShiftOnly = modifiers.filter(modifier => modifier.checked).length === 1
+            && modifiers.some(modifier => modifier.checked && modifier.value === KeyModifiers.leftShift);
+        const option = this.scanCodeOptions.find(o => o.id === this.scancodeSelectedIds[index]);
+        const identity = option
+            ? {
+                id: option.id,
+                code: this.getOptionScancodeCode(option),
+                type: option.additional?.type ?? 'basic',
+                shift: isLeftShiftOnly,
+            }
+            : null;
+        // A letter with LeftShift alone serializes as the uppercase character
+        // ('A'), since the firmware expands it to scancode A + LeftShift. Any
+        // other modifier combination keeps the modmask form with the lowercase
+        // character ('LSLC-x', 'RS-x'), because only LeftShift maps to case.
+        const characterString = identity ? getScancodeOptionCharacterString(identity) : null;
+        if (isLeftShiftOnly && characterString) {
+            this.onMacroArgumentChange(characterString, index);
+            return;
+        }
+
+        const scancodePart = identity
+            ? characterString ?? getScancodeOptionFirmwareString(identity) ?? ''
             : '';
 
         const value = modmask && scancodePart ? `${modmask}-${scancodePart}` : modmask || scancodePart;
         this.onMacroArgumentChange(value, index);
+    }
+
+    /** Resolves the effective HID scancode code of a dropdown option the same way the keypress tab does. */
+    private getOptionScancodeCode(option: ScancodeSelectOption): number {
+        return option.additional?.scancode ?? Number.parseInt(option.id, 10);
     }
 
     /**

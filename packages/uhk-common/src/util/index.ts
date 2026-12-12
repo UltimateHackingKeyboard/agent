@@ -28,6 +28,7 @@ export * from './map-i2c-address-to-slot-id.js';
 export * from './macro-arg-value-abbreviations.js';
 export * from './parse-macro-argument-declarations.js';
 export * from './read-user-configuration-version.js';
+export * from './scancode-shortcut-conversion.js';
 export * from './should-upgrade-agent.js';
 export * from './should-upgrade-firmware.js';
 export * from './simulate-invalid-user-config-error.js';
