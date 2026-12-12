@@ -33,6 +33,7 @@ import {
     PlayMacroAction,
     validateMacroArgumentValue,
     KEYID_ABBREVIATIONS,
+    getKeyidLabel,
 } from 'uhk-common';
 
 import { Tab } from '../tab';
@@ -88,24 +89,22 @@ export class MacroTabComponent extends Tab implements OnInit, OnChanges, OnDestr
 
     constructor() {
         super();
-        this.subscriptions.add(this.store.select(getMacros)
-            .subscribe((macros: Macro[]) => this.macros = macros));
-        this.subscriptions.add(this.store.select(getKeyLanguage)
-            .subscribe(keyLanguage => {
-                this.buildScanCodeOptions(keyLanguage);
-                this.cdRef.markForCheck();
-            }));
         this.macroOptions = [];
         this.selectedMacroIndex = 0;
         this.boolArgumentOptions = [
             { id: 'true', text: 'true' },
             { id: 'false', text: 'false' },
         ];
-        this.keyidArgumentOptions = [...KEYID_ABBREVIATIONS].map(abbrev => ({
-            id: abbrev,
-            text: abbrev
-        }));
+        this.buildKeyidOptions(KeyLanguage.Us);
         this.buildScanCodeOptions(KeyLanguage.Us);
+        this.subscriptions.add(this.store.select(getMacros)
+            .subscribe((macros: Macro[]) => this.macros = macros));
+        this.subscriptions.add(this.store.select(getKeyLanguage)
+            .subscribe(keyLanguage => {
+                this.buildScanCodeOptions(keyLanguage);
+                this.buildKeyidOptions(keyLanguage);
+                this.cdRef.markForCheck();
+            }));
     }
 
     ngOnInit() {
@@ -381,6 +380,18 @@ export class MacroTabComponent extends Tab implements OnInit, OnChanges, OnDestr
         }
 
         return modmask;
+    }
+
+    /**
+     * Builds the keyid dropdown options. The stored value stays the firmware
+     * abbreviation (language-stable); only the label follows the Key language
+     * setting's keycap legends.
+     */
+    private buildKeyidOptions(keyLanguage: KeyLanguage): void {
+        this.keyidArgumentOptions = [...KEYID_ABBREVIATIONS].map(abbrev => ({
+            id: abbrev,
+            text: getKeyidLabel(abbrev, keyLanguage)
+        }));
     }
 
     private buildScanCodeOptions(keyLanguage: KeyLanguage): void {
