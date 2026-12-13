@@ -89,6 +89,9 @@ const KEYID_US_LABEL_BY_ABBREVIATION: Readonly<Record<string, string>> = {
     ',': ',',
     '.': '.',
     '/': '/',
+    // The scancode table's US wording for the ISO key ('ISO key |') is longer
+    // than the scancode dropdown's ('ISO |'); align the keyid label with it.
+    isoKey: 'ISO |',
 };
 
 /**

@@ -41,8 +41,9 @@ describe('getKeyidLabel', () => {
     });
 
     it('shows the ISO key legend for each language', ({ assert }) => {
-        assert.equal(getKeyidLabel('isoKey', KeyLanguage.Us), 'ISO key |');
-        assert.equal(getKeyidLabel('isoKey', KeyLanguage.Uk), '\\ |');
+        assert.equal(getKeyidLabel('isoKey', KeyLanguage.Us), 'ISO |');
+        // The UK keycap prints a broken bar (¦); the key still produces '|'.
+        assert.equal(getKeyidLabel('isoKey', KeyLanguage.Uk), '\\ ¦');
         assert.equal(getKeyidLabel('isoKey', KeyLanguage.German), '< >');
         assert.equal(getKeyidLabel('isoKey', KeyLanguage.Nordic), '< >');
     });

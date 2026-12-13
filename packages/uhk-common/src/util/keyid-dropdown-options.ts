@@ -23,7 +23,17 @@ const LETTER_ABBREVIATIONS: readonly string[] = [
 
 const NUMBER_ABBREVIATIONS: readonly string[] = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
-/** US keyboard physical position, left to right, top row first; the ISO key goes last. */
+/**
+ * US keyboard physical position, left to right, top row first; the ISO key goes last.
+ *
+ * Invariant: this sequence equals the scancode dropdown's Punctuation order
+ * (scancodes.ts / getScancodesForKeyLanguage) minus the single scancode that has
+ * no native key on the current language's hardware. Scancodes 49 ('\\ |') and
+ * 50 ('# ~'-family) are the ANSI/ISO pair of the row-end key (hardware key id 14):
+ * on US the key produces 49, so 'ISO #' (50) is the excess entry; on
+ * UK/German/Nordic the key produces 50, so '\\ |' (49) is. Keep both lists
+ * aligned when reordering either one.
+ */
 const PUNCTUATION_ABBREVIATIONS: readonly string[] = [
     'graveAccentAndTilde',
     'minusAndUnderscore',

@@ -156,7 +156,8 @@ export const KEY_LANGUAGE_OVERRIDES: Readonly<Record<KeyLanguage, Readonly<Recor
         50: ['#', '~'],
         52: ['\'', '@'],
         53: ['`', '¬'],
-        100: ['\\', '|']
+        // The UK keycap prints a broken bar (¦); the key still produces '|'.
+        100: ['\\', '¦']
     },
     [KeyLanguage.German]: {
         28: ['Z'],
@@ -205,6 +206,22 @@ export const KEY_LANGUAGE_OVERRIDES: Readonly<Record<KeyLanguage, Readonly<Recor
     }
 };
 
+/**
+ * Scancodes whose keycap legends are letters with diacritics on the given
+ * layout, in Letter-group tail order. They sit in the Punctuation group for
+ * US (where those legends are punctuation) and move to the Letter group for
+ * the languages listed here — mirroring the keyid dropdown's
+ * LETTER_KEY_ABBREVIATIONS_BY_LANGUAGE.
+ */
+const LETTER_KEY_SCANCODES_BY_LANGUAGE: Readonly<Record<KeyLanguage, readonly number[]>> = {
+    [KeyLanguage.Us]: [],
+    [KeyLanguage.Uk]: [],
+    // Ä ('), Ö (;), Ü ([)
+    [KeyLanguage.German]: [52, 51, 47],
+    // Å ([), Ä Æ ('), Ö Ø (;)
+    [KeyLanguage.Nordic]: [47, 52, 51],
+};
+
 export function getBasicScancodeTexts(scancode: number, language: KeyLanguage = KeyLanguage.Us): ScancodeTexts | undefined {
     const override = KEY_LANGUAGE_OVERRIDES[language]?.[scancode];
     if (override) {
@@ -232,20 +249,35 @@ function getChildBasicScancode(child: ScancodeOptionChild): number | undefined {
     return Number.parseInt(child.id, 10);
 }
 
+/** HID basic-letter scancode range: 4 (A) … 29 (Z). */
+function isBasicLetterScancode(scancode: number | undefined): boolean {
+    return scancode != null && scancode >= 4 && scancode <= 29;
+}
+
 /**
  * Returns scancode dropdown groups with labels for the given key language.
- * US keeps the existing SCANCODES wording; other languages apply legend overrides.
+ * Applies the language's legend overrides, orders the Letter group's basic
+ * letters alphabetically by their displayed legend (the HID scancode order is
+ * only alphabetical for US: QWERTZ swaps the Y/Z legends of scancodes 28/29),
+ * and moves letter-legend keys to the Letter group tail for the languages
+ * whose layouts have them.
+ */
+/**
+ * Builds the scancode dropdown options for the given key language.
+ *
+ * Group order comes from scancodes.ts and is preserved here (only letter-legend
+ * keys relocate into the Letter group tail). Invariant shared with the keyid
+ * dropdown (keyid-dropdown-options.ts): the Punctuation sequence equals the
+ * keyid dropdown's Punctuation order plus the ANSI/ISO scancode pair of the
+ * row-end key (hardware key id 14) — 49 ('\\ |') and 50 ('# ~'-family) sit
+ * adjacent, and the keyid dropdown lists only the variant the hardware
+ * produces (49 on US, 50 on UK/German/Nordic).
  */
 export function getScancodesForKeyLanguage(language: KeyLanguage): ScancodeOptionGroup[] {
-    const groups = SCANCODES as ScancodeOptionGroup[];
-
-    if (language === KeyLanguage.Us) {
-        return groups;
-    }
-
     const overrides = KEY_LANGUAGE_OVERRIDES[language];
+    const letterKeyScancodes = LETTER_KEY_SCANCODES_BY_LANGUAGE[language];
 
-    return groups.map(group => ({
+    const groups = (SCANCODES as ScancodeOptionGroup[]).map(group => ({
         ...group,
         children: group.children.map(child => {
             const scancode = getChildBasicScancode(child);
@@ -264,4 +296,40 @@ export function getScancodesForKeyLanguage(language: KeyLanguage): ScancodeOptio
             };
         })
     }));
+
+    // The letter-legend keys (e.g. German Ä Ö Ü) sit in the Punctuation group
+    // for US; relocate them into the Letter group tail for layouts that have
+    // them, and drop them from Punctuation.
+    const punctuationGroup = groups.find(group => group.text === 'Punctuation');
+    const letterKeyChildren: ScancodeOptionChild[] = [];
+    if (punctuationGroup) {
+        for (const scancode of letterKeyScancodes) {
+            const child = punctuationGroup.children.find(candidate => getChildBasicScancode(candidate) === scancode);
+            if (child) {
+                letterKeyChildren.push(child);
+            }
+        }
+    }
+
+    return groups.map(group => {
+        if (group.text === 'Letter') {
+            const basicLetters = group.children
+                .filter(child => isBasicLetterScancode(getChildBasicScancode(child)))
+                .sort((a, b) => a.text.localeCompare(b.text));
+            return { ...group, children: [...basicLetters, ...letterKeyChildren] };
+        }
+
+        if (group.text === 'Punctuation') {
+            const letterKeySet = new Set(letterKeyScancodes);
+            return {
+                ...group,
+                children: group.children.filter(child => {
+                    const scancode = getChildBasicScancode(child);
+                    return scancode == null || !letterKeySet.has(scancode);
+                })
+            };
+        }
+
+        return group;
+    });
 }
