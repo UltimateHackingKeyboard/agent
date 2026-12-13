@@ -149,13 +149,15 @@ const KEYID_DISPLAY_LABEL_BY_ABBREVIATION: Readonly<Record<string, string>> = {
 };
 
 /**
- * Scancode of the physical key a keyid abbreviation names. The '|' abbreviation
- * (firmware keyid_parser.c: {"|", 14}; undocumented in the manual) names the
- * key at the ANSI-backslash position, which sends scancode 49 ('\\ |') on ANSI
- * (US) hardware and scancode 50 ('# ~', '# '', '* '') on ISO layouts.
+ * Scancode of the physical key a keyid abbreviation names. The hardware key id
+ * 14 names the key at the ANSI-backslash position, which sends scancode 49
+ * ('\\ |') on ANSI (US) hardware and scancode 50 ('# ~', '# '', '* '') on ISO
+ * layouts. Agent stores the raw key id because several macro commands reject
+ * the '|' abbreviation on current firmware (keyid_parser.c: {"|", 14}); a
+ * future 'backslashAndPipe' firmware release may replace it.
  */
 function getAbbreviationScancode(abbrev: string, language: KeyLanguage): number | undefined {
-    if (abbrev === '|') {
+    if (abbrev === '14') {
         return language === KeyLanguage.Us ? 49 : 50;
     }
     return KEYID_SCANCODE_BY_ABBREVIATION[abbrev];

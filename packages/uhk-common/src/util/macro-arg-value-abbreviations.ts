@@ -125,8 +125,10 @@ export const KEYID_ABBREVIATIONS: ReadonlySet<string> = new Set([
     "leftArrow",
     "downArrow",
     "rightArrow",
-    // The key at the ANSI-backslash position. Undocumented in the manual;
-    // firmware keyid_parser.c maps it to hardware key id 14: {"|", 14}.
+    // The '|' abbreviation of the key at the ANSI-backslash position
+    // (keyid_parser.c: {"|", 14}; undocumented in the manual). Agent never
+    // emits it: several macro commands reject it on current firmware, so the
+    // hardware key id 14 is stored instead (see the alias mapping below).
     "|",
 ]);
 
@@ -138,9 +140,12 @@ export const KEYID_ABBREVIATIONS: ReadonlySet<string> = new Set([
 const KEYID_ABBREVIATION_ALIASES: Readonly<Record<string, string>> = {
     leftControl: "leftCtrl",
     rightControl: "rightCtrl",
+    // Several macro commands reject '|' on current firmware, so the raw
+    // hardware key id is the portable stored value.
+    "|": "14",
 };
 
-/** Maps a stored keyid abbreviation to the canonical form the dropdown options use. */
+/** Maps a stored keyid to the canonical form the dropdown options use (abbreviation or hardware key id). */
 export function getCanonicalKeyidAbbreviation(abbrev: string): string {
     return KEYID_ABBREVIATION_ALIASES[abbrev] ?? abbrev;
 }

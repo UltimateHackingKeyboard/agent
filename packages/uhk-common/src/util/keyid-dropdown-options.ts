@@ -30,9 +30,12 @@ const PUNCTUATION_ABBREVIATIONS: readonly string[] = [
     'equalAndPlus',
     'openingBracketAndOpeningBrace',
     'closingBracketAndClosingBrace',
-    // Undocumented in the manual; firmware keyid_parser.c: {"|", 14}. Names the
-    // key at the ANSI-backslash position ('\\ |' on US, '# ~' on UK, ...).
-    '|',
+    // Hardware key id of the key at the ANSI-backslash position ('\\ |' on US,
+    // '# ~' on UK, ...). keyid_parser.c maps '|' to key id 14, but several
+    // macro commands reject that abbreviation on current firmware, so the raw
+    // id is the only portable stored value; a future 'backslashAndPipe'
+    // firmware release may replace it.
+    '14',
     'semicolonAndColon',
     'apostropheAndQuote',
     'commaAndLessThanSign',

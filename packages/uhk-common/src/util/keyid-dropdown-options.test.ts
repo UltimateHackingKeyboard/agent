@@ -51,16 +51,18 @@ describe('getKeyidDropdownOptions', () => {
         assert.deepEqual(idsForGroup(KeyLanguage.Us, 'Punctuation'), [
             'graveAccentAndTilde', 'minusAndUnderscore', 'equalAndPlus',
             'openingBracketAndOpeningBrace', 'closingBracketAndClosingBrace',
-            // The '|' abbreviation (keyid_parser.c: {"|", 14}) sits between ']' and ';'.
-            '|',
+            // The ANSI-backslash position key is stored as its hardware key id:
+            // several macro commands reject the '|' abbreviation on current
+            // firmware (keyid_parser.c: {"|", 14}).
+            '14',
             'semicolonAndColon', 'apostropheAndQuote',
             'commaAndLessThanSign', 'dotAndGreaterThanSign', 'slashAndQuestionMark', 'isoKey',
         ]);
 
         const usPunctuation = optionsForGroup(KeyLanguage.Us, 'Punctuation');
-        assert.equal(usPunctuation.find(option => option.id === '|')?.text, '\\ |');
+        assert.equal(usPunctuation.find(option => option.id === '14')?.text, '\\ |');
         assert.equal(
-            optionsForGroup(KeyLanguage.German, 'Punctuation').find(option => option.id === '|')?.text,
+            optionsForGroup(KeyLanguage.German, 'Punctuation').find(option => option.id === '14')?.text,
             "# '");
     });
 

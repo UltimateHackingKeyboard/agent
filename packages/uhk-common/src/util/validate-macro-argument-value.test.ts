@@ -33,8 +33,11 @@ describe('validateMacroArgumentValue', () => {
         assert.strictEqual(validateMacroArgumentValue('a', 'keyid'), true);
         assert.strictEqual(validateMacroArgumentValue('leftModule.key1', 'keyid'), true);
         assert.strictEqual(validateMacroArgumentValue('42', 'keyid'), true);
-        // The '|' abbreviation and the leftControl/rightControl aliases only exist
-        // in the firmware implementation (keyid_parser.c), not in the manual.
+        // The '|', leftControl, and rightControl abbreviations only exist in the
+        // firmware implementation (keyid_parser.c), not in the manual. Agent
+        // emits the hardware key id 14 instead of '|', which several macro
+        // commands reject on current firmware.
+        assert.strictEqual(validateMacroArgumentValue('14', 'keyid'), true);
         assert.strictEqual(validateMacroArgumentValue('|', 'keyid'), true);
         assert.strictEqual(validateMacroArgumentValue('leftControl', 'keyid'), true);
         assert.strictEqual(validateMacroArgumentValue('rightControl', 'keyid'), true);
