@@ -105,7 +105,10 @@ export class ScancodeSelectComponent implements OnChanges {
     }
 
     get displayText(): string {
-        return this.selectedOption?.text ?? '';
+        // Values that are not in the option list (e.g. a raw integer key id or a
+        // legacy abbreviation stored in a macro argument) display as their raw id.
+        const option = this.selectedOption;
+        return option ? option.text : this.selectedId;
     }
 
     get flatOptions(): ScancodeSelectOption[] {

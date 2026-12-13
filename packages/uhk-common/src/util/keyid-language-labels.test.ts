@@ -8,7 +8,6 @@ describe('getKeyidLabel', () => {
         assert.equal(getKeyidLabel('semicolonAndColon', KeyLanguage.Us), '; :');
         assert.equal(getKeyidLabel(';', KeyLanguage.Us), ';');
         assert.equal(getKeyidLabel('1', KeyLanguage.Us), '1 !');
-        assert.equal(getKeyidLabel('isoKey', KeyLanguage.Us), 'ISO');
     });
 
     it('shows German legends for language-sensitive keys', ({ assert }) => {
@@ -33,11 +32,24 @@ describe('getKeyidLabel', () => {
         assert.equal(getKeyidLabel('semicolonAndColon', KeyLanguage.Nordic), 'Ö Ø');
     });
 
-    it('falls back to the abbreviation for keys without a legend mapping', ({ assert }) => {
-        assert.equal(getKeyidLabel('enter', KeyLanguage.German), 'enter');
-        assert.equal(getKeyidLabel('f1', KeyLanguage.German), 'f1');
-        assert.equal(getKeyidLabel('leftShift', KeyLanguage.German), 'leftShift');
+    it('shows language-independent display labels for keys without a legend', ({ assert }) => {
+        assert.equal(getKeyidLabel('enter', KeyLanguage.German), 'Enter');
+        assert.equal(getKeyidLabel('f1', KeyLanguage.German), 'F1');
+        assert.equal(getKeyidLabel('leftShift', KeyLanguage.German), 'Left Shift');
+        assert.equal(getKeyidLabel('upArrow', KeyLanguage.Nordic), 'Up Arrow');
+        assert.equal(getKeyidLabel('print', KeyLanguage.Us), 'Print Screen SysRq');
+    });
+
+    it('shows the ISO key legend for each language', ({ assert }) => {
+        assert.equal(getKeyidLabel('isoKey', KeyLanguage.Us), 'ISO key |');
+        assert.equal(getKeyidLabel('isoKey', KeyLanguage.Uk), '\\ |');
+        assert.equal(getKeyidLabel('isoKey', KeyLanguage.German), '< >');
+        assert.equal(getKeyidLabel('isoKey', KeyLanguage.Nordic), '< >');
+    });
+
+    it('falls back to the abbreviation for keys without a display label or legend', ({ assert }) => {
         assert.equal(getKeyidLabel('leftModule.key1', KeyLanguage.German), 'leftModule.key1');
+        assert.equal(getKeyidLabel('notAKey', KeyLanguage.Us), 'notAKey');
     });
 
     it('defaults to US when no language is given', ({ assert }) => {

@@ -64,15 +64,13 @@
                         </ng-select>
                     </ng-template>
                     <ng-template [ngIf]="getMacroArgumentType(i) === 'keyid'">
-                        <ng-select [items]="keyidArgumentOptions"
-                                   [ngModel]="macroArgument.value"
-                                   (ngModelChange)="onMacroArgumentChange($event, i)"
-                                   [clearable]="false"
-                                   bindLabel="text"
-                                   bindValue="id"
-                                   [addTag]="addKeyidTag"
-                                   [class.is-invalid]="!isMacroArgumentValid(i)">
-                        </ng-select>
+                        <scancode-select [items]="keyidArgumentOptions"
+                                         [selectedId]="macroArgument.value"
+                                         (selectedIdChange)="onMacroArgumentChange($event, i)"
+                                         [addTag]="addKeyidTag"
+                                         [addTagText]="getKeyidAddTagText"
+                                         [searchFn]="searchKeyidOption">
+                        </scancode-select>
                     </ng-template>
                     <ng-template [ngIf]="isScancodeArgument(i)">
                         <div class="scancode-argument">

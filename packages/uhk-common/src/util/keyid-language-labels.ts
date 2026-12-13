@@ -88,15 +88,78 @@ const KEYID_US_LABEL_BY_ABBREVIATION: Readonly<Record<string, string>> = {
     ',': ',',
     '.': '.',
     '/': '/',
-    isoKey: 'ISO',
 };
 
 /**
- * Returns the keyid dropdown label for the given language. The label follows
- * the keycap legends (unshifted + shifted, letters uppercase) of the physical
- * key the abbreviation names. Unknown abbreviations fall back to themselves.
+ * Human-readable labels for keys that carry no US keycap legend of their own
+ * (editing, navigation, function, and modifier keys). Unlike the legend-derived
+ * labels, these are language-independent.
+ */
+const KEYID_DISPLAY_LABEL_BY_ABBREVIATION: Readonly<Record<string, string>> = {
+    backspace: 'Backspace',
+    capsLock: 'Caps Lock',
+    enter: 'Enter',
+    escape: 'Escape',
+    tab: 'Tab',
+    print: 'Print Screen SysRq',
+    scrollLock: 'Scroll Lock',
+    pause: 'Pause',
+    insert: 'Insert',
+    delete: 'Delete',
+    home: 'Home',
+    pageUp: 'Page Up',
+    end: 'End',
+    pageDown: 'Page Down',
+    previous: 'Previous',
+    next: 'Next',
+    upArrow: 'Up Arrow',
+    downArrow: 'Down Arrow',
+    leftArrow: 'Left Arrow',
+    rightArrow: 'Right Arrow',
+    f1: 'F1',
+    f2: 'F2',
+    f3: 'F3',
+    f4: 'F4',
+    f5: 'F5',
+    f6: 'F6',
+    f7: 'F7',
+    f8: 'F8',
+    f9: 'F9',
+    f10: 'F10',
+    f11: 'F11',
+    f12: 'F12',
+    leftAlt: 'Left Alt',
+    leftCtrl: 'Left Ctrl',
+    leftFn: 'Left Fn',
+    leftFn2: 'Left Fn2',
+    leftMod: 'Left Mod',
+    leftMouse: 'Left Mouse',
+    leftShift: 'Left Shift',
+    leftSpace: 'Left Space',
+    leftSuper: 'Left Super',
+    rightAlt: 'Right Alt',
+    rightCtrl: 'Right Ctrl',
+    rightFn: 'Right Fn',
+    rightFn2: 'Right Fn2',
+    rightMod: 'Right Mod',
+    rightShift: 'Right Shift',
+    rightSpace: 'Right Space',
+    rightSuper: 'Right Super',
+};
+
+/**
+ * Returns the keyid dropdown label for the given language. Keys without a
+ * keycap legend get their language-independent display label; the remaining
+ * labels follow the keycap legends (unshifted + shifted, letters uppercase)
+ * of the physical key the abbreviation names. Unknown abbreviations fall back
+ * to themselves.
  */
 export function getKeyidLabel(abbrev: string, language: KeyLanguage = KeyLanguage.Us): string {
+    const displayLabel = KEYID_DISPLAY_LABEL_BY_ABBREVIATION[abbrev];
+    if (displayLabel) {
+        return displayLabel;
+    }
+
     const scancode = KEYID_SCANCODE_BY_ABBREVIATION[abbrev];
     if (scancode == null) {
         return abbrev;

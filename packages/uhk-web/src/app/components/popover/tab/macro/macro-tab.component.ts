@@ -33,7 +33,7 @@ import {
     PlayMacroAction,
     validateMacroArgumentValue,
     KEYID_ABBREVIATIONS,
-    getKeyidLabel,
+    getKeyidDropdownOptions,
 } from 'uhk-common';
 
 import { Tab } from '../tab';
@@ -77,7 +77,7 @@ export class MacroTabComponent extends Tab implements OnInit, OnChanges, OnDestr
     macroArgumentDeclarations: MacroArgumentDeclaration[] = [];
 
     boolArgumentOptions: Array<SelectOptionData>;
-    keyidArgumentOptions: Array<SelectOptionData>;
+    keyidArgumentOptions: ScancodeSelectOption[];
     scanCodeOptions: Array<ScancodeSelectOption>;
     scancodeSelectedIds: string[] = [];
     argumentModifierModels: KeyModifierModel[][] = [];
@@ -254,9 +254,30 @@ export class MacroTabComponent extends Tab implements OnInit, OnChanges, OnDestr
         return `${modifier.value}${modifier.checked}`;
     }
 
-    addKeyidTag = (term: string): string | false => {
-        // Raw integer key ids are valid too, so accept any typed entry
-        return KEYID_ABBREVIATIONS.has(term) || /^\d+$/.test(term) ? term : false;
+    addKeyidTag = (term: string): ScancodeSelectOption | false => {
+        // Raw integer key ids and firmware abbreviations are valid too, so accept any typed entry
+        return KEYID_ABBREVIATIONS.has(term) || /^\d+$/.test(term) ? { id: term, text: term } : false;
+    };
+
+    getKeyidAddTagText = (term: string): string => {
+        const normalizedTerm = term.trim();
+        if (!KEYID_ABBREVIATIONS.has(normalizedTerm) && !/^\d+$/.test(normalizedTerm)) {
+            return '';
+        }
+
+        const idExists = this.keyidArgumentOptions.some(option => option.id === normalizedTerm);
+        if (idExists) {
+            return '';
+        }
+
+        return /^\d+$/.test(normalizedTerm) ? `Key ID: ${normalizedTerm}` : normalizedTerm;
+    };
+
+    // Search matches both the displayed legend and the stored firmware abbreviation,
+    // so abbreviations stay findable when the label follows the Key language setting.
+    searchKeyidOption = (term: string, item: ScancodeSelectOption): boolean => {
+        const needle = term.toLowerCase();
+        return item.text.toLowerCase().includes(needle) || item.id.toLowerCase().includes(needle);
     };
 
     private applyMacroArgumentDeclarations(): void {
@@ -383,14 +404,15 @@ export class MacroTabComponent extends Tab implements OnInit, OnChanges, OnDestr
     }
 
     /**
-     * Builds the keyid dropdown options. The stored value stays the firmware
-     * abbreviation (language-stable); only the label follows the Key language
-     * setting's keycap legends.
+     * Builds the grouped, ordered keyid dropdown options. The stored value stays the firmware
+     * abbreviation (language-stable); only the label and the Letter/Punctuation placement of
+     * the language's letter keys follow the Key language setting.
      */
     private buildKeyidOptions(keyLanguage: KeyLanguage): void {
-        this.keyidArgumentOptions = [...KEYID_ABBREVIATIONS].map(abbrev => ({
-            id: abbrev,
-            text: getKeyidLabel(abbrev, keyLanguage)
+        this.keyidArgumentOptions = getKeyidDropdownOptions(keyLanguage).map(option => ({
+            id: option.id,
+            text: option.text,
+            group: option.group,
         }));
     }
 

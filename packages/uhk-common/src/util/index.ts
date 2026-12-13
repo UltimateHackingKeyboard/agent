@@ -20,6 +20,7 @@ export * from './is-device-protocol-support-git-info.js';
 export * from './is-device-protocol-support-new-pairings-with-slots.js';
 export * from './is-device-protocol-support-status-error.js';
 export * from './is-equal-array.js';
+export * from './keyid-dropdown-options.js';
 export * from './keyid-language-labels.js';
 export * from './is-official-uhk-firmware.js';
 export * from './is-same-firmware.js';
