@@ -30,6 +30,9 @@ const PUNCTUATION_ABBREVIATIONS: readonly string[] = [
     'equalAndPlus',
     'openingBracketAndOpeningBrace',
     'closingBracketAndClosingBrace',
+    // Undocumented in the manual; firmware keyid_parser.c: {"|", 14}. Names the
+    // key at the ANSI-backslash position ('\\ |' on US, '# ~' on UK, ...).
+    '|',
     'semicolonAndColon',
     'apostropheAndQuote',
     'commaAndLessThanSign',

@@ -33,6 +33,11 @@ describe('validateMacroArgumentValue', () => {
         assert.strictEqual(validateMacroArgumentValue('a', 'keyid'), true);
         assert.strictEqual(validateMacroArgumentValue('leftModule.key1', 'keyid'), true);
         assert.strictEqual(validateMacroArgumentValue('42', 'keyid'), true);
+        // The '|' abbreviation and the leftControl/rightControl aliases only exist
+        // in the firmware implementation (keyid_parser.c), not in the manual.
+        assert.strictEqual(validateMacroArgumentValue('|', 'keyid'), true);
+        assert.strictEqual(validateMacroArgumentValue('leftControl', 'keyid'), true);
+        assert.strictEqual(validateMacroArgumentValue('rightControl', 'keyid'), true);
         // 'enter' is not a KEYID_ABBREV, but the firmware falls back to consuming
         // it as an integer, which fails; so it must be reported invalid.
         assert.strictEqual(validateMacroArgumentValue('volumeUp', 'keyid'), false);
@@ -49,6 +54,23 @@ describe('validateMacroArgumentValue', () => {
         assert.strictEqual(validateMacroArgumentValue('LS-', 'scancode'), false);
         assert.strictEqual(validateMacroArgumentValue('LS-unknownKey', 'scancode'), false);
         assert.strictEqual(validateMacroArgumentValue('mouseBtnLeft', 'scancode'), true);
+    });
+
+    it('accepts MODMASK-only shortcuts for scancode types', ({ assert }) => {
+        // SHORTCUT = MODMASK, e.g. a modifier held without a scancode
+        assert.strictEqual(validateMacroArgumentValue('LA', 'scancode'), true);
+        assert.strictEqual(validateMacroArgumentValue('LSLC', 'moddedscancode'), true);
+        assert.strictEqual(validateMacroArgumentValue('RS', 'shortcut'), true);
+        // non-canonical modmask forms stay invalid (canonical form is 'LS')
+        assert.strictEqual(validateMacroArgumentValue('LLS', 'scancode'), false);
+        assert.strictEqual(validateMacroArgumentValue('LSL', 'scancode'), false);
+    });
+
+    it('accepts uppercase letters as shifted characters', ({ assert }) => {
+        // The firmware expands 'V' to scancode V + LeftShift (tapKey V)
+        assert.strictEqual(validateMacroArgumentValue('A', 'scancode'), true);
+        assert.strictEqual(validateMacroArgumentValue('V', 'shortcut'), true);
+        assert.strictEqual(validateMacroArgumentValue('LS-A', 'scancode'), true);
     });
 
     it('accepts anything for string and any', ({ assert }) => {

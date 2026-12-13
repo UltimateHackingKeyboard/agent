@@ -33,7 +33,9 @@ import {
     PlayMacroAction,
     validateMacroArgumentValue,
     KEYID_ABBREVIATIONS,
+    getCanonicalKeyidAbbreviation,
     getKeyidDropdownOptions,
+    splitShortcut,
 } from 'uhk-common';
 
 import { Tab } from '../tab';
@@ -44,7 +46,7 @@ import { AppState, getKeyLanguage, getMacros } from '../../../../store';
 import { SelectedKeyModel } from '../../../../models';
 import { RemapInfo } from '../../../../models/remap-info';
 import { SelectOptionData } from '../../../../models/select-option-data';
-import { ScancodeSelectOption } from '../keypress/scancode-select';
+import { ScancodeSelectOption, NONE_SCANCODE_OPTION } from '../keypress/scancode-select';
 
 @Component({
     selector: 'macro-tab',
@@ -234,6 +236,16 @@ export class MacroTabComponent extends Tab implements OnInit, OnChanges, OnDestr
         return this.scancodeSelectedIds[index] ?? '';
     }
 
+    /**
+     * Normalizes the stored keyid to the canonical abbreviation the dropdown
+     * options use, so alias spellings ('leftControl') highlight the canonical
+     * option ('Left Ctrl'). Selecting an option always stores the canonical form.
+     */
+    getKeyidSelectedId(index: number): string {
+        const value = this.playMacroAction.macroArguments[index]?.value ?? '';
+        return getCanonicalKeyidAbbreviation(value);
+    }
+
     getScancodeModifiers(index: number): KeyModifierModel[] {
         return this.argumentModifierModels[index] ?? [];
     }
@@ -255,8 +267,14 @@ export class MacroTabComponent extends Tab implements OnInit, OnChanges, OnDestr
     }
 
     addKeyidTag = (term: string): ScancodeSelectOption | false => {
-        // Raw integer key ids and firmware abbreviations are valid too, so accept any typed entry
-        return KEYID_ABBREVIATIONS.has(term) || /^\d+$/.test(term) ? { id: term, text: term } : false;
+        // Alias spellings normalize to the canonical abbreviation. Raw integer
+        // key ids and firmware abbreviations are valid too, so accept any typed entry.
+        const canonicalTerm = getCanonicalKeyidAbbreviation(term);
+        if (!KEYID_ABBREVIATIONS.has(canonicalTerm) && !/^\d+$/.test(canonicalTerm)) {
+            return false;
+        }
+        const existingOption = this.keyidArgumentOptions.find(option => option.id === canonicalTerm);
+        return { id: canonicalTerm, text: existingOption ? existingOption.text : canonicalTerm };
     };
 
     getKeyidAddTagText = (term: string): string => {
@@ -331,9 +349,9 @@ export class MacroTabComponent extends Tab implements OnInit, OnChanges, OnDestr
 
     private deserializeScancodeArgument(index: number): void {
         const value = this.playMacroAction.macroArguments[index]?.value ?? '';
-        const dashIndex = value.indexOf('-');
-        const modmask = dashIndex === -1 ? '' : value.slice(0, dashIndex);
-        const scancodePart = dashIndex === -1 ? value : value.slice(dashIndex + 1);
+        // SHORTCUT = MODMASK-SCANCODE | SCANCODE | MODMASK: modifier-only
+        // arguments are stored as a dashless modmask ('LA', 'LSLC').
+        const { modmask, scancodePart } = splitShortcut(value);
 
         const { optionId, shift } = deserializeScancodePart(scancodePart, this.scanCodeOptions.map(option => ({
             id: option.id,
@@ -348,7 +366,15 @@ export class MacroTabComponent extends Tab implements OnInit, OnChanges, OnDestr
                 || (shift && modifier.value === KeyModifiers.leftShift);
         });
 
-        this.scancodeSelectedIds[index] = optionId;
+        if (optionId) {
+            this.scancodeSelectedIds[index] = optionId;
+        } else if (scancodePart) {
+            // Unrecognized scancode part: keep displaying the raw stored value.
+            this.scancodeSelectedIds[index] = '';
+        } else {
+            // Modifier-only shortcut ('LA') or empty value: no scancode selected.
+            this.scancodeSelectedIds[index] = NONE_SCANCODE_OPTION.id;
+        }
     }
 
     private serializeScancodeArgument(index: number): void {
@@ -417,7 +443,9 @@ export class MacroTabComponent extends Tab implements OnInit, OnChanges, OnDestr
     }
 
     private buildScanCodeOptions(keyLanguage: KeyLanguage): void {
-        this.scanCodeOptions = [];
+        // The 'None' option (scancode 0) allows modifier-only shortcuts, like
+        // in the keypress tab.
+        this.scanCodeOptions = [NONE_SCANCODE_OPTION];
         getScancodesForKeyLanguage(keyLanguage).forEach(group => {
             group.children.forEach(child => {
                 this.scanCodeOptions.push({

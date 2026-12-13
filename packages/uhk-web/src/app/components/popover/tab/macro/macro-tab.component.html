@@ -65,7 +65,7 @@
                     </ng-template>
                     <ng-template [ngIf]="getMacroArgumentType(i) === 'keyid'">
                         <scancode-select [items]="keyidArgumentOptions"
-                                         [selectedId]="macroArgument.value"
+                                         [selectedId]="getKeyidSelectedId(i)"
                                          (selectedIdChange)="onMacroArgumentChange($event, i)"
                                          [addTag]="addKeyidTag"
                                          [addTagText]="getKeyidAddTagText"

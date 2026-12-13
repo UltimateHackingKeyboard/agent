@@ -244,6 +244,55 @@ export function deserializeScancodePart(scancodePart: string, options: ReadonlyA
 }
 
 /**
+ * Matches a dashless MODMASK-only shortcut: one or more canonical
+ * two-character [L|R]{S|C|A|G} tokens, e.g. 'LA' or 'LSLC'. This is the form
+ * Agent serializes for modifier-only macro arguments (see
+ * MODMASK_LETTER_BY_MODIFIER). Bare modifier letters without a hand prefix are
+ * deliberately not matched, so legacy shifted-character values ('A' =
+ * Shift+A) keep their scancode interpretation, mirroring the firmware's parse
+ * order (SCANCODE before MODMASK).
+ */
+const MODMASK_ONLY_PATTERN = /^(?:[LR][SCAG])+$/;
+
+/**
+ * True when the value is a dashless MODMASK-only shortcut per the reference
+ * manual grammar (SHORTCUT = MODMASK-SCANCODE | SCANCODE | MODMASK), e.g. 'LA'
+ * for holding Left Alt without a scancode.
+ */
+export function isModmaskOnlyShortcut(value: string): boolean {
+    return MODMASK_ONLY_PATTERN.test(value);
+}
+
+export interface ShortcutParts {
+    /** Modmask letters before the first dash; '' when the value has no modmask. */
+    modmask: string;
+    /** Scancode part after the dash, or the whole dashless value when it is not a MODMASK. */
+    scancodePart: string;
+}
+
+/**
+ * Splits a SHORTCUT string into its modmask and scancode parts for
+ * deserialization. Dashless MODMASK-only values ('LA', 'LSLC') put the whole
+ * value into modmask; every other dashless value is treated as a scancode
+ * part.
+ */
+export function splitShortcut(value: string): ShortcutParts {
+    const dashIndex = value.indexOf('-');
+    if (dashIndex !== -1) {
+        return {
+            modmask: value.slice(0, dashIndex),
+            scancodePart: value.slice(dashIndex + 1),
+        };
+    }
+
+    if (isModmaskOnlyShortcut(value)) {
+        return { modmask: value, scancodePart: '' };
+    }
+
+    return { modmask: '', scancodePart: value };
+}
+
+/**
  * MODMASK tokens for the modifier buttons, per the reference manual grammar
  * (MODMASK = [MODMASK]+ | [L|R]{S|C|A|G}). Each modifier is the canonical
  * two-character token ([L|R] hand prefix + modifier letter), so LeftShift is

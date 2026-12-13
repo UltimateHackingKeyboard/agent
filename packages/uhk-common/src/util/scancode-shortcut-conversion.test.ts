@@ -6,8 +6,10 @@ import {
     deserializeScancodePart,
     getScancodeOptionCharacterString,
     getScancodeOptionFirmwareString,
+    isModmaskOnlyShortcut,
     MODMASK_LETTER_BY_MODIFIER,
     parseModmask,
+    splitShortcut,
 } from './scancode-shortcut-conversion.js';
 
 interface OptionIdentity {
@@ -158,6 +160,59 @@ describe('deserializeScancodePart', () => {
         assert.deepStrictEqual(deserializeScancodePart('', options), { optionId: '', shift: false });
         assert.deepStrictEqual(deserializeScancodePart('unknownKey', options), { optionId: '', shift: false });
         assert.deepStrictEqual(deserializeScancodePart('€', options), { optionId: '', shift: false });
+    });
+});
+
+describe('splitShortcut', () => {
+    it('splits the MODMASK-SCANCODE dash form at the first dash', ({ assert }) => {
+        assert.deepStrictEqual(splitShortcut('LS-x'), { modmask: 'LS', scancodePart: 'x' });
+        assert.deepStrictEqual(splitShortcut('LSLC-enter'), { modmask: 'LSLC', scancodePart: 'enter' });
+    });
+
+    it('recognizes dashless MODMASK-only shortcuts', ({ assert }) => {
+        assert.deepStrictEqual(splitShortcut('LA'), { modmask: 'LA', scancodePart: '' });
+        assert.deepStrictEqual(splitShortcut('LSLC'), { modmask: 'LSLC', scancodePart: '' });
+        assert.deepStrictEqual(splitShortcut('RS'), { modmask: 'RS', scancodePart: '' });
+    });
+
+    it('treats other dashless values as scancode parts', ({ assert }) => {
+        assert.deepStrictEqual(splitShortcut('enter'), { modmask: '', scancodePart: 'enter' });
+        // legacy shifted character: must not be mistaken for a MODMASK
+        assert.deepStrictEqual(splitShortcut('A'), { modmask: '', scancodePart: 'A' });
+        assert.deepStrictEqual(splitShortcut('x'), { modmask: '', scancodePart: 'x' });
+    });
+
+    it('does not treat malformed modmasks as MODMASK-only', ({ assert }) => {
+        // A token needs a hand prefix and a modifier letter; 'L' alone and
+        // 'LLS' are not canonical MODMASK forms.
+        assert.deepStrictEqual(splitShortcut('L'), { modmask: '', scancodePart: 'L' });
+        assert.deepStrictEqual(splitShortcut('LLS'), { modmask: '', scancodePart: 'LLS' });
+        assert.deepStrictEqual(splitShortcut(''), { modmask: '', scancodePart: '' });
+    });
+
+    it('round-trips a modifier-only macro argument', ({ assert }) => {
+        const options = collectOptions();
+        const { modmask, scancodePart } = splitShortcut('LSLC');
+
+        assert.deepStrictEqual([...parseModmask(modmask)], [KeyModifiers.leftShift, KeyModifiers.leftCtrl]);
+        assert.deepStrictEqual(deserializeScancodePart(scancodePart, options), { optionId: '', shift: false });
+    });
+});
+
+describe('isModmaskOnlyShortcut', () => {
+    it('accepts canonical hand-prefixed token sequences', ({ assert }) => {
+        assert.strictEqual(isModmaskOnlyShortcut('LA'), true);
+        assert.strictEqual(isModmaskOnlyShortcut('LSLC'), true);
+        assert.strictEqual(isModmaskOnlyShortcut('RSRG'), true);
+    });
+
+    it('rejects bare letters, lowercase and mixed values', ({ assert }) => {
+        // bare uppercase letters are legacy shifted characters ('A' = Shift+A)
+        assert.strictEqual(isModmaskOnlyShortcut('A'), false);
+        assert.strictEqual(isModmaskOnlyShortcut('S'), false);
+        assert.strictEqual(isModmaskOnlyShortcut('la'), false);
+        assert.strictEqual(isModmaskOnlyShortcut('enter'), false);
+        assert.strictEqual(isModmaskOnlyShortcut('LS-x'), false);
     });
 });
 

@@ -1,4 +1,5 @@
 import { KeyLanguage } from '../models/key-language.js';
+import { getCanonicalKeyidAbbreviation } from './macro-arg-value-abbreviations.js';
 import {
     getBasicScancodeTexts,
     formatScancodeDropdownText,
@@ -148,6 +149,19 @@ const KEYID_DISPLAY_LABEL_BY_ABBREVIATION: Readonly<Record<string, string>> = {
 };
 
 /**
+ * Scancode of the physical key a keyid abbreviation names. The '|' abbreviation
+ * (firmware keyid_parser.c: {"|", 14}; undocumented in the manual) names the
+ * key at the ANSI-backslash position, which sends scancode 49 ('\\ |') on ANSI
+ * (US) hardware and scancode 50 ('# ~', '# '', '* '') on ISO layouts.
+ */
+function getAbbreviationScancode(abbrev: string, language: KeyLanguage): number | undefined {
+    if (abbrev === '|') {
+        return language === KeyLanguage.Us ? 49 : 50;
+    }
+    return KEYID_SCANCODE_BY_ABBREVIATION[abbrev];
+}
+
+/**
  * Returns the keyid dropdown label for the given language. Keys without a
  * keycap legend get their language-independent display label; the remaining
  * labels follow the keycap legends (unshifted + shifted, letters uppercase)
@@ -155,27 +169,28 @@ const KEYID_DISPLAY_LABEL_BY_ABBREVIATION: Readonly<Record<string, string>> = {
  * to themselves.
  */
 export function getKeyidLabel(abbrev: string, language: KeyLanguage = KeyLanguage.Us): string {
-    const displayLabel = KEYID_DISPLAY_LABEL_BY_ABBREVIATION[abbrev];
+    const canonicalAbbrev = getCanonicalKeyidAbbreviation(abbrev);
+    const displayLabel = KEYID_DISPLAY_LABEL_BY_ABBREVIATION[canonicalAbbrev];
     if (displayLabel) {
         return displayLabel;
     }
 
-    const scancode = KEYID_SCANCODE_BY_ABBREVIATION[abbrev];
+    const scancode = getAbbreviationScancode(canonicalAbbrev, language);
     if (scancode == null) {
-        return abbrev;
+        return canonicalAbbrev;
     }
 
     const texts = getBasicScancodeTexts(scancode, language);
     if (!texts) {
-        return abbrev;
+        return canonicalAbbrev;
     }
 
     if (language === KeyLanguage.Us) {
-        return KEYID_US_LABEL_BY_ABBREVIATION[abbrev] ?? formatScancodeDropdownText(texts);
+        return KEYID_US_LABEL_BY_ABBREVIATION[canonicalAbbrev] ?? formatScancodeDropdownText(texts);
     }
 
     // Letters show only the uppercase legend on keycaps.
-    if (/^[a-z]$/.test(abbrev)) {
+    if (/^[a-z]$/.test(canonicalAbbrev)) {
         return texts[0].toUpperCase();
     }
 

@@ -20,9 +20,9 @@ describe('getKeyidDropdownOptions', () => {
         ]);
     });
 
-    it('has 104 options in every language', ({ assert }) => {
+    it('has 105 options in every language', ({ assert }) => {
         for (const language of [KeyLanguage.Us, KeyLanguage.Uk, KeyLanguage.German, KeyLanguage.Nordic]) {
-            assert.equal(getKeyidDropdownOptions(language).length, 104);
+            assert.equal(getKeyidDropdownOptions(language).length, 105);
         }
     });
 
@@ -51,9 +51,17 @@ describe('getKeyidDropdownOptions', () => {
         assert.deepEqual(idsForGroup(KeyLanguage.Us, 'Punctuation'), [
             'graveAccentAndTilde', 'minusAndUnderscore', 'equalAndPlus',
             'openingBracketAndOpeningBrace', 'closingBracketAndClosingBrace',
+            // The '|' abbreviation (keyid_parser.c: {"|", 14}) sits between ']' and ';'.
+            '|',
             'semicolonAndColon', 'apostropheAndQuote',
             'commaAndLessThanSign', 'dotAndGreaterThanSign', 'slashAndQuestionMark', 'isoKey',
         ]);
+
+        const usPunctuation = optionsForGroup(KeyLanguage.Us, 'Punctuation');
+        assert.equal(usPunctuation.find(option => option.id === '|')?.text, '\\ |');
+        assert.equal(
+            optionsForGroup(KeyLanguage.German, 'Punctuation').find(option => option.id === '|')?.text,
+            "# '");
     });
 
     it('moves the German letter keys from Punctuation to the end of Letter', ({ assert }) => {
@@ -64,7 +72,7 @@ describe('getKeyidDropdownOptions', () => {
         assert.deepEqual(germanLetters.slice(26).map(option => option.text), ['Ä', 'Ö', 'Ü']);
 
         const punctuation = idsForGroup(KeyLanguage.German, 'Punctuation');
-        assert.equal(punctuation.length, 8);
+        assert.equal(punctuation.length, 9);
         for (const moved of ['apostropheAndQuote', 'semicolonAndColon', 'openingBracketAndOpeningBrace']) {
             assert.ok(!punctuation.includes(moved), `${moved} should have left Punctuation`);
         }
@@ -81,7 +89,7 @@ describe('getKeyidDropdownOptions', () => {
             ['openingBracketAndOpeningBrace', 'apostropheAndQuote', 'semicolonAndColon']);
         assert.deepEqual(nordicLetters.slice(26).map(option => option.text), ['Å', 'Ä Æ', 'Ö Ø']);
 
-        assert.equal(idsForGroup(KeyLanguage.Nordic, 'Punctuation').length, 8);
+        assert.equal(idsForGroup(KeyLanguage.Nordic, 'Punctuation').length, 9);
     });
 
     it('groups the remaining keys', ({ assert }) => {

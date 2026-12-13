@@ -1,8 +1,10 @@
-// The abbreviation tables below are ported from the grammar specification in the firmware's
-// doc-dev/reference-manual.md (KEYID_ABBREV and SCANCODE_ABBREV productions).
+// The abbreviation tables below are ported from the firmware macro language: the
+// grammar specification in doc-dev/reference-manual.md (KEYID_ABBREV and
+// SCANCODE_ABBREV productions), completed with entries that only the
+// implementation has (right/src/macros/keyid_parser.c).
 
 /**
- * Key ID abbreviations from the reference manual's KEYID_ABBREV production.
+ * Key ID abbreviations accepted by the firmware macro language.
  */
 export const KEYID_ABBREVIATIONS: ReadonlySet<string> = new Set([
     "'",
@@ -68,6 +70,9 @@ export const KEYID_ABBREVIATIONS: ReadonlySet<string> = new Set([
     "openingBracketAndOpeningBrace",
     "leftAlt",
     "leftCtrl",
+    // Firmware implementation aliases of leftCtrl/rightCtrl (keyid_parser.c);
+    // undocumented in the manual.
+    "leftControl",
     "leftFn",
     "leftMod",
     "leftMouse",
@@ -83,6 +88,7 @@ export const KEYID_ABBREVIATIONS: ReadonlySet<string> = new Set([
     "leftModule.rightButton",
     "rightAlt",
     "rightCtrl",
+    "rightControl",
     "rightFn",
     "rightMod",
     "rightShift",
@@ -119,7 +125,25 @@ export const KEYID_ABBREVIATIONS: ReadonlySet<string> = new Set([
     "leftArrow",
     "downArrow",
     "rightArrow",
+    // The key at the ANSI-backslash position. Undocumented in the manual;
+    // firmware keyid_parser.c maps it to hardware key id 14: {"|", 14}.
+    "|",
 ]);
+
+/**
+ * Spellings the firmware keyid parser accepts (keyid_parser.c) that Agent
+ * stores only in canonical form: alias values normalize to their canonical
+ * abbreviation on read, and the UI always writes the canonical form.
+ */
+const KEYID_ABBREVIATION_ALIASES: Readonly<Record<string, string>> = {
+    leftControl: "leftCtrl",
+    rightControl: "rightCtrl",
+};
+
+/** Maps a stored keyid abbreviation to the canonical form the dropdown options use. */
+export function getCanonicalKeyidAbbreviation(abbrev: string): string {
+    return KEYID_ABBREVIATION_ALIASES[abbrev] ?? abbrev;
+}
 
 /**
  * Scancode abbreviations from the reference manual's SCANCODE_ABBREV production.

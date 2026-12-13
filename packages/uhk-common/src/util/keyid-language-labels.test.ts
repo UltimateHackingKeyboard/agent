@@ -47,6 +47,20 @@ describe('getKeyidLabel', () => {
         assert.equal(getKeyidLabel('isoKey', KeyLanguage.Nordic), '< >');
     });
 
+    // The '|' abbreviation (keyid_parser.c: {"|", 14}) names the key at the
+    // ANSI-backslash position: scancode 49 on ANSI (US), 50 on ISO layouts.
+    it('shows the ANSI-backslash position key legend for each language', ({ assert }) => {
+        assert.equal(getKeyidLabel('|', KeyLanguage.Us), '\\ |');
+        assert.equal(getKeyidLabel('|', KeyLanguage.Uk), '# ~');
+        assert.equal(getKeyidLabel('|', KeyLanguage.German), "# '");
+        assert.equal(getKeyidLabel('|', KeyLanguage.Nordic), "* '");
+    });
+
+    it('labels alias spellings with the canonical display label', ({ assert }) => {
+        assert.equal(getKeyidLabel('leftControl', KeyLanguage.German), 'Left Ctrl');
+        assert.equal(getKeyidLabel('rightControl', KeyLanguage.German), 'Right Ctrl');
+    });
+
     it('falls back to the abbreviation for keys without a display label or legend', ({ assert }) => {
         assert.equal(getKeyidLabel('leftModule.key1', KeyLanguage.German), 'leftModule.key1');
         assert.equal(getKeyidLabel('notAKey', KeyLanguage.Us), 'notAKey');

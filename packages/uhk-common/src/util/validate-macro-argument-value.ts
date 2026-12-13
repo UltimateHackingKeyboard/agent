@@ -1,5 +1,5 @@
 import { KEYID_ABBREVIATIONS, SCANCODE_ABBREVIATIONS } from './macro-arg-value-abbreviations.js';
-import { FIRMWARE_SHORTCUT_CHARACTERS } from './scancode-shortcut-conversion.js';
+import { isModmaskOnlyShortcut, FIRMWARE_SHORTCUT_CHARACTERS } from './scancode-shortcut-conversion.js';
 
 /**
  * MODMASK letters from the reference manual grammar:
@@ -57,7 +57,11 @@ export function isValidShortcut(value: string): boolean {
 
     const dashIndex = value.indexOf('-');
     if (dashIndex === -1) {
-        return isValidScancode(value);
+        // SHORTCUT = SCANCODE | MODMASK: a bare scancode or a modifier-only
+        // modmask (e.g. 'LA' for holding Left Alt). Bare uppercase letters are
+        // not MODMASKs, so legacy shifted characters ('A' = Shift+A) stay
+        // scancode interpretations.
+        return isValidScancode(value) || isModmaskOnlyShortcut(value);
     }
 
     // MODMASK-SCANCODE: the part before '-' must be valid modmask letters
@@ -71,7 +75,10 @@ export function isValidShortcut(value: string): boolean {
 
 function isValidScancode(value: string): boolean {
     // The firmware's parseAbbrev() accepts a single character only when it is
-    // one CharacterToScancode() recognizes; anything longer must be a
-    // SCANCODE_ABBREV member.
-    return (value.length === 1 && FIRMWARE_SHORTCUT_CHARACTERS.has(value)) || SCANCODE_ABBREVIATIONS.has(value);
+    // one CharacterToScancode() recognizes (lowercase); anything longer must
+    // be a SCANCODE_ABBREV member. Uppercase letters are accepted as shifted
+    // characters too: the firmware expands 'A' to scancode A + LeftShift.
+    return (value.length === 1
+                && (FIRMWARE_SHORTCUT_CHARACTERS.has(value) || /^[A-Z]$/.test(value)))
+        || SCANCODE_ABBREVIATIONS.has(value);
 }
