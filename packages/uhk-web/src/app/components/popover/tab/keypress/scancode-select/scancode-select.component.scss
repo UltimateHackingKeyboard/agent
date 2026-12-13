@@ -138,9 +138,10 @@
 
 .scancode-select__group--tiled .scancode-select__option {
     width: auto;
-    // Content-sized tiles grow to fill the row, so long labels (e.g. "Left Space")
-    // get enough room instead of overlapping their neighbours.
-    flex: 1 0 auto;
+    // Content-sized tiles pack at their own width, so long labels (e.g. "Left Space")
+    // get enough room instead of overlapping their neighbours, and a short last row
+    // is not stretched across the panel.
+    flex: 0 0 auto;
     min-width: 2.25rem;
     min-height: 1.5rem;
     padding: 0.1rem 0.2rem;

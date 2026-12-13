@@ -16,4 +16,3 @@ build-dir/
 # Local staging copy of the Flathub submission files
 packaging/flatpak/com.ultimategadgetlabs.agent/
 screenshots/
-SESSION-SUMMARY.md
