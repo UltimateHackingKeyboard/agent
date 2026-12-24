@@ -553,6 +553,33 @@ export class DeviceService {
         return clampBootloaderTimeout(bootloaderTimeout);
     }
 
+    private async backupUserConfigurationBeforeFirmwareUpgrade(): Promise<void> {
+        try {
+            this.logService.misc('[DeviceService] Read user configuration for backup before firmware upgrade');
+            const result = await this.operations.loadConfigurations();
+            const parsedUserConfiguration = getUserConfigFromDeviceResponse(result.userConfiguration);
+
+            if (parsedUserConfiguration.result !== 'success') {
+                this.logService.misc(`[DeviceService] Skip user configuration backup before firmware upgrade. Result: ${parsedUserConfiguration.result}`);
+                return;
+            }
+
+            const hardwareConfig = getHardwareConfigFromDeviceResponse(result.hardwareConfiguration);
+            await backupUserConfiguration({
+                deviceId: hardwareConfig.deviceId,
+                uniqueId: hardwareConfig.uniqueId,
+                configuration: parsedUserConfiguration.userConfiguration.toJsonObject(),
+                saveInHistory: false,
+            });
+            this.logService.misc('[DeviceService] User configuration backed up before firmware upgrade', {
+                deviceId: hardwareConfig.deviceId,
+                uniqueId: hardwareConfig.uniqueId,
+            });
+        } catch (error) {
+            this.logService.error('[DeviceService] Failed to back up user configuration before firmware upgrade', error);
+        }
+    }
+
     public async updateFirmware(event: Electron.IpcMainEvent, args?: Array<string>): Promise<void> {
         const response: FirmwareUpgradeIpcResponse = {
             success: false,
@@ -589,6 +616,8 @@ export class DeviceService {
 
             uhkDeviceProduct = await getCurrentUhkDeviceProduct(this.options);
             checkFirmwareAndDeviceCompatibility(packageJson, uhkDeviceProduct);
+
+            await this.backupUserConfigurationBeforeFirmwareUpgrade();
 
             const isUhk60 = uhkDeviceProduct.id === UHK_60_DEVICE.id || uhkDeviceProduct.id === UHK_60_V2_DEVICE.id;
             const updateDeviceFirmwareOptions: UpdateDeviceFirmwareOptions = {
