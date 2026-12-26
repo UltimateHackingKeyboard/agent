@@ -47,6 +47,12 @@
           [attr.d]="noteMarkerPath"
           [attr.transform]="svgKey.noteMarkerTransform"
 />
+<svg:text *ngIf="hasNote && svgKey.width && noteNumber !== undefined"
+          class="note-marker-number"
+          [attr.x]="(svgKey.width || 0) - 4.7"
+          [attr.y]="7.4"
+          [attr.transform]="svgKey.noteMarkerTransform"
+          text-anchor="middle">{{ noteNumber }}</svg:text>
 <ng-template [ngIf]="recording">
     <svg:circle
         [@recording]="recordAnimation"

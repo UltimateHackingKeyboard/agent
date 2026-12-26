@@ -3,120 +3,120 @@
     <span>Settings</span>
 </h1>
 
-<div class="col-12">
-    <auto-update-settings [state]="updateSettingsState$ | async"
-        (toggleCheckForUpdateOnStartUp)="toggleCheckForUpdateOnStartUp($event)"
-        (checkForUpdate)="checkForUpdate($event)">
-    </auto-update-settings>
-</div>
-
-<div class="col-12 mt-1">
-    <div class="checkbox d-inline-block mb-0 mt-0">
-        <label>
-            <input type="checkbox"
-                   [checked]="minimizeToTray$ | async"
-                   (change)="toggleMinimizeToTray($event.target.checked)"
-            > Minimize to system tray
-        </label>
-        <circle-tooltip
-            *ngIf="isLinux$ | async"
-            [tooltip]="minimizeToTrayTooltip"
-            width="300"
-        />
+<section class="settings-section">
+    <h2 class="h5 mb-2">General</h2>
+    <div>
+        <auto-update-settings [state]="updateSettingsState$ | async"
+            (toggleCheckForUpdateOnStartUp)="toggleCheckForUpdateOnStartUp($event)"
+            (checkForUpdate)="checkForUpdate($event)">
+        </auto-update-settings>
     </div>
-</div>
 
-
-<div class="col-12 mt-1">
-    <div class="checkbox d-inline-block mb-0 mt-0">
-        <label>
-            <input type="checkbox"
-                   [checked]="animationEnabled$ | async"
-                   (change)="toggleAnimationEnabled($event.target.checked)"
-            > Enable layer switching and key popover animation
-        </label>
-    </div>
-</div>
-
-<div class="col-12 mt-1">
-    <div class="checkbox d-inline-block mb-0 mt-0">
-        <label>
-            <input type="checkbox"
-                   [checked]="keyboardHalvesAlwaysJoined$ | async"
-                   (change)="toggleKeyboardHalvesAlwaysJoined($event.target.checked)"
-            > Always display keyboards halves joined together when no module is attached
-        </label>
-    </div>
-</div>
-
-<div class="col-12 mt-1">
-    <div class="checkbox d-inline-block mb-0 mt-0">
-        <label>
-            <input type="checkbox"
-                   [checked]="alwaysEnableAdvancedMode$ | async"
-                   (change)="toggleAlwaysEnableAdvancedMode($event.target.checked)"
-            > Show advanced settings
-        </label>
-    </div>
-</div>
-
-<div class="col-12 mb-0 mt-2">
-    <div class="d-flex align-items-center">
-        <label class="mb-0 me-2">Key language:</label>
-        <div class="btn-group"
-             role="group"
-             aria-label="Key language"
-             *ngIf="keyLanguage$ | async as keyLanguage">
-            <button *ngFor="let language of keyLanguages"
-                    type="button"
-                    class="btn"
-                    [class.btn-primary]="keyLanguage === language.id"
-                    [class.btn-default]="keyLanguage !== language.id"
-                    [attr.aria-pressed]="keyLanguage === language.id"
-                    (click)="selectKeyLanguage(language.id)"
-            >
-                {{ language.text }}
-            </button>
+    <div class="mt-1">
+        <div class="checkbox d-inline-block mb-0 mt-0">
+            <label>
+                <input type="checkbox"
+                       [checked]="minimizeToTray$ | async"
+                       (change)="toggleMinimizeToTray($event.target.checked)"
+                > Minimize to system tray
+            </label>
+            <circle-tooltip
+                *ngIf="isLinux$ | async"
+                [tooltip]="minimizeToTrayTooltip"
+                width="300"
+            />
         </div>
-        <circle-tooltip
-            class="ms-2"
-            [tooltip]="keyLanguageTooltip"
-            width="330"
-        />
     </div>
-</div>
 
-<div class="col-12 mb-0 mt-2">
-    <div class="d-flex align-items-center">
-        <label class="mb-0 me-2">Theme:</label>
-        <div class="btn-group"
-             role="group"
-             aria-label="Theme"
-             *ngIf="appTheme$ | async as appTheme">
-            <button *ngFor="let theme of themes"
-                    type="button"
-                    class="btn"
-                    [class.btn-primary]="appTheme === theme.id"
-                    [class.btn-default]="appTheme !== theme.id"
-                    [attr.aria-pressed]="appTheme === theme.id"
-                    [ngbTooltip]="theme.text"
-                    triggers="hover"
-                    (click)="selectTheme(theme.id)"
-            >
-                <fa-icon [icon]="theme.icon"></fa-icon>
-            </button>
+    <div class="mt-1">
+        <div class="checkbox d-inline-block mb-0 mt-0">
+            <label>
+                <input type="checkbox"
+                       [checked]="animationEnabled$ | async"
+                       (change)="toggleAnimationEnabled($event.target.checked)"
+                > Enable layer switching and key popover animation
+            </label>
         </div>
-        <circle-tooltip
-            *ngIf="isLinux$ | async"
-            class="ms-2"
-            [tooltip]="systemThemeTooltip"
-            width="300"
-        />
     </div>
-</div>
 
-<div class="col-12 mt-2">
-    <div class="mb-2">
+    <div class="mt-1">
+        <div class="checkbox d-inline-block mb-0 mt-0">
+            <label>
+                <input type="checkbox"
+                       [checked]="keyboardHalvesAlwaysJoined$ | async"
+                       (change)="toggleKeyboardHalvesAlwaysJoined($event.target.checked)"
+                > Always display keyboards halves joined together when no module is attached
+            </label>
+        </div>
+    </div>
+
+    <div class="mt-1">
+        <div class="checkbox d-inline-block mb-0 mt-0">
+            <label>
+                <input type="checkbox"
+                       [checked]="alwaysEnableAdvancedMode$ | async"
+                       (change)="toggleAlwaysEnableAdvancedMode($event.target.checked)"
+                > Show advanced settings
+            </label>
+        </div>
+    </div>
+
+    <div class="mb-0 mt-2">
+        <div class="d-flex align-items-center">
+            <label class="mb-0 me-2">Key language:</label>
+            <div class="btn-group"
+                 role="group"
+                 aria-label="Key language"
+                 *ngIf="keyLanguage$ | async as keyLanguage">
+                <button *ngFor="let language of keyLanguages"
+                        type="button"
+                        class="btn"
+                        [class.btn-primary]="keyLanguage === language.id"
+                        [class.btn-default]="keyLanguage !== language.id"
+                        [attr.aria-pressed]="keyLanguage === language.id"
+                        (click)="selectKeyLanguage(language.id)"
+                >
+                    {{ language.text }}
+                </button>
+            </div>
+            <circle-tooltip
+                class="ms-2"
+                [tooltip]="keyLanguageTooltip"
+                width="330"
+            />
+        </div>
+    </div>
+
+    <div class="mb-0 mt-2">
+        <div class="d-flex align-items-center">
+            <label class="mb-0 me-2">Theme:</label>
+            <div class="btn-group"
+                 role="group"
+                 aria-label="Theme"
+                 *ngIf="appTheme$ | async as appTheme">
+                <button *ngFor="let theme of themes"
+                        type="button"
+                        class="btn"
+                        [class.btn-primary]="appTheme === theme.id"
+                        [class.btn-default]="appTheme !== theme.id"
+                        [attr.aria-pressed]="appTheme === theme.id"
+                        [ngbTooltip]="theme.text"
+                        triggers="hover"
+                        (click)="selectTheme(theme.id)"
+                >
+                    <fa-icon [icon]="theme.icon"></fa-icon>
+                </button>
+            </div>
+            <circle-tooltip
+                *ngIf="isLinux$ | async"
+                class="ms-2"
+                [tooltip]="systemThemeTooltip"
+                width="300"
+            />
+        </div>
+    </div>
+
+    <div class="mb-0 mt-2">
         <span>Agent data folder:</span>
         <ng-container *ngIf="agentDataFolder$ | async as agentDataFolder">
             <button type="button"
@@ -124,7 +124,85 @@
                     (click)="openConfigFolder()">{{ agentDataFolder }}</button>
         </ng-container>
     </div>
-    <h2 class="h5">Configuration file</h2>
+</section>
+
+<section class="settings-section">
+    <h2 class="h5 mb-2">Layer OSD</h2>
+    <div class="checkbox d-inline-block mb-0 mt-0">
+        <label>
+            <input type="checkbox"
+                   [checked]="layerOsdEnabled$ | async"
+                   (change)="toggleLayerOsdEnabled($event.target.checked)"
+            > Show layer OSD while holding a layer or modifier key
+            <circle-tooltip
+                [tooltip]="layerOsdTooltip"
+                [width]="420"
+            />
+        </label>
+    </div>
+    <div class="d-flex align-items-center flex-wrap mt-2" *ngIf="layerOsdEnabled$ | async">
+        <label class="mb-0 me-2" for="layer-osd-hold-time">Layer OSD hold delay:</label>
+        <input id="layer-osd-hold-time"
+               type="range"
+               class="form-range"
+               style="width: 10rem"
+               [min]="minLayerOsdHoldTime"
+               [max]="maxLayerOsdHoldTime"
+               step="100"
+               [ngModel]="layerOsdHoldTime$ | async"
+               (input)="setLayerOsdHoldTime(+$event.target.value)"
+        >
+        <input type="number"
+               class="form-control form-control-sm ms-2"
+               style="width: 5.5rem"
+               [min]="minLayerOsdHoldTime"
+               [max]="maxLayerOsdHoldTime"
+               step="100"
+               aria-label="Layer OSD hold delay in milliseconds"
+               [ngModel]="layerOsdHoldTime$ | async"
+               (change)="setLayerOsdHoldTime(+$event.target.value)"
+        >
+        <span class="ms-1">ms</span>
+    </div>
+    <div class="mb-0 mt-2" *ngIf="layerOsdEnabled$ | async">
+        <div class="d-flex align-items-center flex-wrap">
+            <label class="mb-0 me-2">Show base layer when holding:</label>
+            <div class="btn-group"
+                 role="group"
+                 aria-label="Base layer OSD trigger"
+                 *ngIf="layerOsdBaseLayerModifier$ | async as baseLayerModifier">
+                <button *ngFor="let option of layerOsdBaseLayerModifierOptions"
+                        type="button"
+                        class="btn"
+                        [class.btn-primary]="baseLayerModifier === option.value"
+                        [class.btn-default]="baseLayerModifier !== option.value"
+                        [attr.aria-pressed]="baseLayerModifier === option.value"
+                        (click)="selectLayerOsdBaseLayerModifier(option.value)"
+                >
+                    {{ option.text }}
+                </button>
+            </div>
+            <circle-tooltip
+                class="ms-2"
+                [tooltip]="layerOsdBaseLayerTooltip"
+                [width]="420"
+            />
+        </div>
+    </div>
+    <div class="mt-2">
+        <button type="button"
+                class="btn btn-link px-0 py-0"
+                (click)="openLayerOsdEditor()">Configure overlay appearance</button>
+        <circle-tooltip
+            class="ms-2"
+            [tooltip]="layerOsdEditorTooltip"
+            [width]="420"
+        />
+    </div>
+</section>
+
+<section class="settings-section">
+    <h2 class="h5 mb-2">Configuration file</h2>
     <ng-container *ngIf="sharedConfigurationFile$ | async as sharedConfigurationFile">
         <div>
             <span>Path:</span>
@@ -158,10 +236,10 @@
             />
         </label>
     </div>
-</div>
+</section>
 
-<div class="col-12 mt-3" *ngIf="macroGroupingSettings$ | async as macroGroupingSettings">
-    <h2 class="h5">Macro sidebar grouping</h2>
+<section class="settings-section" *ngIf="macroGroupingSettings$ | async as macroGroupingSettings">
+    <h2 class="h5 mb-2">Macro sidebar grouping</h2>
     <div class="checkbox d-inline-block mb-0 mt-0">
         <div class="checkbox mb-0">
             <label>
@@ -216,7 +294,7 @@
                    (ngModelChange)="updateMacroGroupingSettings({ minChildren: +$event })">
         </div>
     </div>
-</div>
+</section>
 
 <ng-template #keyLanguageTooltip>
     <p class="text-center mb-0">Controls scancode labels on the keymap and in scancode dropdowns. This is an Agent setting and is not saved to the keyboard. Choose the layout that matches your keycaps (US, UK, German, or Nordic).</p>
@@ -228,4 +306,16 @@
 
 <ng-template #minimizeToTrayTooltip>
     <p class="text-center mb-0">On Linux, disabling this option stops minimize-to-tray behaviour immediately, but the tray icon may remain visible until Agent is restarted.</p>
+</ng-template>
+
+<ng-template #layerOsdTooltip>
+    <p class="text-center mb-0">When enabled, holding a layer switcher key alone for the configured delay shows that layer's keymap in a small on-screen overlay. Modifier layers work the same way. Pressing another key or releasing the held key hides the overlay. Requires a keyboard firmware with layer OSD support.</p>
+</ng-template>
+
+<ng-template #layerOsdBaseLayerTooltip>
+    <p class="text-center mb-0">The modifier key to hold alone to show the base layer. If that modifier has its own modifier layer in the active keymap, that modifier layer is shown instead.</p>
+</ng-template>
+
+<ng-template #layerOsdEditorTooltip>
+    <p class="text-center mb-0">Opens a full-screen overlay editor where you can set the layer OSD opacity, position, and size.</p>
 </ng-template>

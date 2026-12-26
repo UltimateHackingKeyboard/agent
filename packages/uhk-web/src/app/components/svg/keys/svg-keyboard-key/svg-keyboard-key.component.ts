@@ -117,6 +117,7 @@ export class SvgKeyboardKeyComponent implements OnChanges, OnDestroy {
     @Input() defaultUserConfiguration = new UserConfiguration();
     @Input() macroMap = new Map<number, Macro>();
     @Input() moduleId = 0;
+    @Input() noteNumber: number | undefined = undefined;
     @Input() lastEdited: boolean;
     @Input() lastEditedKey: LastEditedKey;
 

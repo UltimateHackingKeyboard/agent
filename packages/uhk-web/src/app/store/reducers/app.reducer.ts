@@ -1,15 +1,24 @@
 import { ROUTER_NAVIGATION, RouterNavigationAction } from '@ngrx/router-store';
 import {
     AppTheme,
+    clampLayerOsdHoldTime,
     CommandLineArgs,
     DEFAULT_KEY_LANGUAGE,
+    DEFAULT_LAYER_OSD_APPEARANCE,
+    DEFAULT_LAYER_OSD_BASE_LAYER_MODIFIER,
+    DEFAULT_LAYER_OSD_ENABLED,
+    DEFAULT_LAYER_OSD_HOLD_TIME_MS,
     DEFAULT_MACRO_GROUPING_SETTINGS,
     disableAgentUpgradeProtection,
     HardwareConfiguration,
     KeyboardLayout,
     KeyLanguage,
+    LayerOsdAppearance,
+    LayerOsdBaseLayerModifier,
     MacroGroupingSettings,
     Notification,
+    normalizeLayerOsdBaseLayerModifier,
+    normalizeLayerOsdAppearance,
     NotificationType,
     runInElectron,
     SharedConfigApplyData,
@@ -28,6 +37,10 @@ export interface State {
     appTheme: AppTheme;
     keyLanguage: KeyLanguage;
     animationEnabled: boolean;
+    layerOsdEnabled: boolean;
+    layerOsdHoldTime: number;
+    layerOsdBaseLayerModifier: LayerOsdBaseLayerModifier;
+    layerOsdAppearance: LayerOsdAppearance;
     minimizeToTray: boolean;
     errorPanelHeight: number;
     isRunningOnWayland: boolean;
@@ -58,6 +71,10 @@ export const initialState: State = {
     appTheme: AppTheme.System,
     keyLanguage: DEFAULT_KEY_LANGUAGE,
     animationEnabled: true,
+    layerOsdEnabled: DEFAULT_LAYER_OSD_ENABLED,
+    layerOsdHoldTime: DEFAULT_LAYER_OSD_HOLD_TIME_MS,
+    layerOsdBaseLayerModifier: DEFAULT_LAYER_OSD_BASE_LAYER_MODIFIER,
+    layerOsdAppearance: { ...DEFAULT_LAYER_OSD_APPEARANCE },
     minimizeToTray: false,
     errorPanelHeight: DEFAULT_ERROR_PANEL_HEIGHT,
     isRunningOnWayland: false,
@@ -227,6 +244,10 @@ export function reducer(
                 errorPanelHeight: settings.errorPanelHeight || DEFAULT_ERROR_PANEL_HEIGHT,
                 everAttemptedSavingToKeyboard: settings.everAttemptedSavingToKeyboard,
                 animationEnabled: settings.animationEnabled,
+                layerOsdEnabled: settings.layerOsdEnabled ?? DEFAULT_LAYER_OSD_ENABLED,
+                layerOsdHoldTime: clampLayerOsdHoldTime(settings.layerOsdHoldTime),
+                layerOsdBaseLayerModifier: normalizeLayerOsdBaseLayerModifier(settings.layerOsdBaseLayerModifier),
+                layerOsdAppearance: normalizeLayerOsdAppearance(settings.layerOsdAppearance),
                 appTheme: settings.appTheme || AppTheme.System,
                 keyLanguage: settings.keyLanguage || DEFAULT_KEY_LANGUAGE,
                 macroGrouping: normalizeMacroGroupingSettings(settings.macroGrouping),
@@ -247,6 +268,33 @@ export function reducer(
             return {
                 ...state,
                 animationEnabled: (action as App.ToggleAnimationEnabledAction).payload
+            };
+
+        case App.ActionTypes.ToggleLayerOsdEnabled:
+            return {
+                ...state,
+                layerOsdEnabled: (action as App.ToggleLayerOsdEnabledAction).payload
+            };
+
+        case App.ActionTypes.SetLayerOsdHoldTime:
+            return {
+                ...state,
+                layerOsdHoldTime: clampLayerOsdHoldTime((action as App.SetLayerOsdHoldTimeAction).payload)
+            };
+
+        case App.ActionTypes.SetLayerOsdBaseLayerModifier:
+            return {
+                ...state,
+                layerOsdBaseLayerModifier: normalizeLayerOsdBaseLayerModifier((action as App.SetLayerOsdBaseLayerModifierAction).payload)
+            };
+
+        case App.ActionTypes.SetLayerOsdAppearance:
+            return {
+                ...state,
+                layerOsdAppearance: normalizeLayerOsdAppearance({
+                    ...state.layerOsdAppearance,
+                    ...(action as App.SetLayerOsdAppearanceAction).payload,
+                })
             };
 
         case App.ActionTypes.SetMacroGroupingSettings:
@@ -342,6 +390,10 @@ export const keypressCapturing = (state: State): boolean => state.keypressCaptur
 export const getEverAttemptedSavingToKeyboard = (state: State): boolean => state.everAttemptedSavingToKeyboard;
 export const getUdevFileContent = (state: State): string => state.udevFileContent;
 export const getAnimationEnabled = (state: State): boolean => state.animationEnabled;
+export const getLayerOsdEnabled = (state: State): boolean => state.layerOsdEnabled;
+export const getLayerOsdHoldTime = (state: State): number => state.layerOsdHoldTime;
+export const getLayerOsdBaseLayerModifier = (state: State): LayerOsdBaseLayerModifier => state.layerOsdBaseLayerModifier;
+export const getLayerOsdAppearance = (state: State): LayerOsdAppearance => state.layerOsdAppearance;
 export const getMacroGroupingSettings = (state: State): MacroGroupingSettings => state.macroGrouping;
 export const getMinimizeToTray = (state: State): boolean => state.minimizeToTray;
 export const getAppTheme = (state: State): AppTheme => state.appTheme;

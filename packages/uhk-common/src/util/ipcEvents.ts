@@ -114,11 +114,25 @@ export class SharedConfig {
     public static readonly changeDetected = 'shared-config-change-detected';
 }
 
+export class LayerOsd {
+    public static readonly requestLayerSvg = 'layer-osd-request-layer-svg';
+    public static readonly layerSvgReply = 'layer-osd-layer-svg-reply';
+    public static readonly showLayer = 'layer-osd-show-layer';
+    public static readonly hideLayer = 'layer-osd-hide-layer';
+    public static readonly openEditor = 'layer-osd-open-editor';
+    public static readonly applyAppearance = 'layer-osd-apply-appearance';
+    public static readonly editorInit = 'layer-osd-editor-init';
+    public static readonly editorPreview = 'layer-osd-editor-preview';
+    public static readonly editorAppearanceChanged = 'layer-osd-editor-appearance-changed';
+    public static readonly editorClose = 'layer-osd-editor-close';
+}
+
 export class IpcEvents {
     public static readonly app = App;
     public static readonly autoUpdater = AutoUpdate;
     public static readonly device = Device;
     public static readonly fileDialog = FileDialog;
+    public static readonly layerOsd = LayerOsd;
     public static readonly sharedConfig = SharedConfig;
     public static readonly smartMacroDoc = SmartMacroDoc;
 }

@@ -1,9 +1,9 @@
 import { Injectable, NgZone, inject } from '@angular/core';
 import { Action, Store } from '@ngrx/store';
 
-import { AppStartInfo, IpcEvents, LogService, NotificationType } from 'uhk-common';
+import { AppStartInfo, IpcEvents, LayerOsdAppearance, LogService, NotificationType } from 'uhk-common';
 import { AppState } from '../store';
-import { ElectronMainLogReceivedAction, ProcessAppStartInfoAction, ShowNotificationAction } from '../store/actions/app';
+import { ElectronMainLogReceivedAction, ProcessAppStartInfoAction, SetLayerOsdAppearanceAction, ShowNotificationAction } from '../store/actions/app';
 import { IpcCommonRenderer } from './ipc-common-renderer';
 
 @Injectable()
@@ -43,6 +43,10 @@ export class AppRendererService {
         this.ipcRenderer.send(IpcEvents.app.minimizeToTrayChanged, enabled);
     }
 
+    openLayerOsdEditor(): void {
+        this.ipcRenderer.send(IpcEvents.layerOsd.openEditor);
+    }
+
     private registerEvents() {
         this.ipcRenderer.on(IpcEvents.app.getAppStartInfoReply, (event: string, arg: AppStartInfo) => {
             this.dispatchStoreAction(new ProcessAppStartInfoAction(arg));
@@ -53,6 +57,10 @@ export class AppRendererService {
                 type: NotificationType.Info,
                 message: 'The tray icon may only disappear after you restart Agent.'
             }));
+        });
+
+        this.ipcRenderer.on(IpcEvents.layerOsd.applyAppearance, (event: string, appearance: LayerOsdAppearance) => {
+            this.dispatchStoreAction(new SetLayerOsdAppearanceAction(appearance));
         });
 
         // eslint-disable-next-line @typescript-eslint/no-explicit-any

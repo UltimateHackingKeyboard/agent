@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>UHK Layer OSD</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            background: transparent;
+            user-select: none;
+            -webkit-user-drag: none;
+        }
+
+        body {
+            color: #f4f4f5;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            opacity: 0;
+            transition: opacity var(--osd-fade-duration, 120ms) ease-out;
+        }
+
+        body.visible {
+            opacity: 1;
+        }
+
+        .osd {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            padding: 12px 16px 14px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 16px;
+            background: rgba(20, 20, 24, var(--osd-background-opacity, 0.92));
+        }
+
+        .osd-header {
+            display: flex;
+            align-items: baseline;
+            justify-content: center;
+            min-height: 24px;
+            margin-bottom: 4px;
+            color: #fff;
+            opacity: var(--osd-content-opacity, 1);
+            text-shadow:
+                -1px -1px 0 #000,
+                0 -1px 0 #000,
+                1px -1px 0 #000,
+                -1px 0 0 #000,
+                1px 0 0 #000,
+                -1px 1px 0 #000,
+                0 1px 0 #000,
+                1px 1px 0 #000;
+            white-space: nowrap;
+        }
+
+        .osd-layer-name {
+            font-size: 22px;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+        }
+
+        .osd-keymap-name {
+            overflow: hidden;
+            font-size: 18px;
+            font-weight: 500;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .osd-header-separator {
+            margin: 0 0.25em;
+            font-size: 20px;
+        }
+
+        .osd-preview {
+            display: flex;
+            flex: 1;
+            align-items: center;
+            justify-content: center;
+            min-height: 0;
+            opacity: var(--osd-content-opacity, 1);
+        }
+
+        .osd-preview svg {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .osd-notes {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 3px 10px;
+            max-height: 4.05em;
+            margin-top: 6px;
+            overflow: hidden;
+            color: #e4e4e7;
+            font-size: 11px;
+            line-height: 1.35;
+            opacity: var(--osd-content-opacity, 1);
+        }
+
+        .osd-notes[hidden] {
+            display: none;
+        }
+
+        .osd-note {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 5px;
+            min-width: 0;
+            max-width: 100%;
+        }
+
+        .osd-note-key {
+            flex: none;
+            padding: 0 5px;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 600;
+            line-height: 1.35;
+            white-space: nowrap;
+        }
+
+        .osd-note-text {
+            max-width: 280px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .osd.no-preview .osd-preview {
+            display: none;
+        }
+
+        .osd.no-preview .osd-header {
+            align-items: center;
+            flex: 1;
+            justify-content: center;
+            margin-bottom: 0;
+        }
+    </style>
+</head>
+<body>
+    <div id="osd" class="osd no-preview">
+        <div class="osd-header">
+            <span id="keymap-name" class="osd-keymap-name"></span>
+            <span id="header-separator" class="osd-header-separator">:</span>
+            <span id="layer-name" class="osd-layer-name"></span>
+        </div>
+        <div id="layer-preview" class="osd-preview"></div>
+        <div id="layer-notes" class="osd-notes" hidden></div>
+    </div>
+    <script>
+        const { ipcRenderer } = window.electron;
+        const osd = document.getElementById('osd');
+        const header = osd.querySelector('.osd-header');
+        const layerName = document.getElementById('layer-name');
+        const keymapName = document.getElementById('keymap-name');
+        const headerSeparator = document.getElementById('header-separator');
+        const layerPreview = document.getElementById('layer-preview');
+        const layerNotes = document.getElementById('layer-notes');
+
+        const FRAME_MARGIN = 8;
+        const PAD_TOP = 12;
+        const PAD_RIGHT = 16;
+        const PAD_BOTTOM = 14;
+        const PAD_LEFT = 16;
+        const PANEL_BORDER = 2;
+        const HEADER_GAP = 4;
+        const NOTES_GAP = 6;
+        let contentAspect = 1250 / 600;
+        let hasPreview = false;
+        let currentKeyNotes = [];
+
+        function fitSvgToContent() {
+            const svg = layerPreview.querySelector('svg');
+            if (!svg) {
+                return false;
+            }
+
+            svg.removeAttribute('width');
+            svg.removeAttribute('height');
+            try {
+                const bbox = svg.getBBox();
+                if (bbox && bbox.width > 0 && bbox.height > 0) {
+                    const padding = Math.max(4, Math.min(bbox.width, bbox.height) * 0.02);
+                    const width = bbox.width + padding * 2;
+                    const height = bbox.height + padding * 2;
+                    svg.setAttribute('viewBox', `${bbox.x - padding} ${bbox.y - padding} ${width} ${height}`);
+                    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+                    contentAspect = width / height;
+                    return true;
+                }
+            } catch {
+                // Fall through to the SVG viewBox aspect ratio.
+            }
+
+            const viewBox = (svg.getAttribute('viewBox') || '')
+                .trim()
+                .split(/\s+/)
+                .map(Number);
+            if (viewBox.length === 4 && viewBox[2] > 0 && viewBox[3] > 0) {
+                contentAspect = viewBox[2] / viewBox[3];
+            }
+            svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+            return true;
+        }
+
+        function renderKeyNotes() {
+            const notes = Array.isArray(currentKeyNotes) ? currentKeyNotes : [];
+            const showNotes = notes.length > 0;
+            layerNotes.replaceChildren();
+            layerNotes.hidden = !showNotes;
+
+            if (!showNotes) {
+                return;
+            }
+
+            notes.forEach((item, index) => {
+                const row = document.createElement('div');
+                row.className = 'osd-note';
+
+                const key = document.createElement('span');
+                key.className = 'osd-note-key';
+                key.textContent = String(Number.isInteger(item.index) ? item.index : index + 1);
+
+                const text = document.createElement('span');
+                text.className = 'osd-note-text';
+                text.textContent = item.note || '';
+                text.title = item.note || '';
+
+                row.append(key, text);
+                layerNotes.append(row);
+            });
+        }
+
+        function computeOsdSize(maxPanelWidth, maxPanelHeight, headerHeight, notesHeight) {
+            if (!hasPreview) {
+                return {
+                    panelWidth: maxPanelWidth,
+                    panelHeight: Math.min(maxPanelHeight, headerHeight + PAD_TOP + PAD_BOTTOM + PANEL_BORDER),
+                };
+            }
+
+            const innerMaxWidth = Math.max(0, maxPanelWidth - PAD_LEFT - PAD_RIGHT - PANEL_BORDER);
+            const innerMaxHeight = Math.max(0, maxPanelHeight - PAD_TOP - PAD_BOTTOM - PANEL_BORDER - headerHeight - HEADER_GAP - notesHeight);
+            let contentWidth = innerMaxWidth;
+            let contentHeight = contentWidth / contentAspect;
+
+            if (contentHeight > innerMaxHeight) {
+                contentHeight = innerMaxHeight;
+                contentWidth = contentHeight * contentAspect;
+            }
+
+            return {
+                panelWidth: contentWidth + PAD_LEFT + PAD_RIGHT + PANEL_BORDER,
+                panelHeight: contentHeight + headerHeight + HEADER_GAP + notesHeight + PAD_TOP + PAD_BOTTOM + PANEL_BORDER,
+            };
+        }
+
+        function layoutOsd() {
+            const viewportWidth = window.innerWidth;
+            const viewportHeight = window.innerHeight;
+            const maxPanelWidth = Math.max(0, viewportWidth - FRAME_MARGIN * 2);
+            const maxPanelHeight = Math.max(0, viewportHeight - FRAME_MARGIN * 2);
+            const headerHeight = header.offsetHeight;
+            const notesVisible = !layerNotes.hidden;
+            let size = computeOsdSize(maxPanelWidth, maxPanelHeight, headerHeight, 0);
+
+            for (let i = 0; i < 3; i++) {
+                const notesWidth = Math.max(0, size.panelWidth - PAD_LEFT - PAD_RIGHT - PANEL_BORDER);
+                layerNotes.style.width = `${notesWidth}px`;
+                const notesHeight = notesVisible ? layerNotes.offsetHeight + NOTES_GAP : 0;
+                size = computeOsdSize(maxPanelWidth, maxPanelHeight, headerHeight, notesHeight);
+            }
+
+            layerNotes.style.width = `${Math.max(0, Math.round(size.panelWidth) - PAD_LEFT - PAD_RIGHT - PANEL_BORDER)}px`;
+            osd.style.left = `${Math.round((viewportWidth - size.panelWidth) / 2)}px`;
+            osd.style.top = `${FRAME_MARGIN}px`;
+            osd.style.width = `${Math.round(size.panelWidth)}px`;
+            osd.style.height = `${Math.round(size.panelHeight)}px`;
+        }
+
+        ipcRenderer.on('layer-osd-show-layer', (_event, data) => {
+            layerName.textContent = data.layerName || '';
+            keymapName.textContent = data.keymapName || '';
+            headerSeparator.style.display = data.keymapName ? '' : 'none';
+            document.body.style.setProperty('--osd-fade-duration', data.animationsEnabled === false ? '0ms' : '120ms');
+            osd.style.setProperty('--osd-background-opacity', String(data.appearance?.backgroundOpacity ?? 0.92));
+            osd.style.setProperty('--osd-content-opacity', String(data.appearance?.contentOpacity ?? 1));
+            currentKeyNotes = Array.isArray(data.keyNotes) ? data.keyNotes : [];
+
+            if (data.svg) {
+                layerPreview.innerHTML = data.svg;
+                hasPreview = fitSvgToContent();
+                if (hasPreview) {
+                    osd.classList.remove('no-preview');
+                } else {
+                    layerPreview.replaceChildren();
+                    osd.classList.add('no-preview');
+                }
+            } else {
+                layerPreview.replaceChildren();
+                hasPreview = false;
+                osd.classList.add('no-preview');
+            }
+
+            renderKeyNotes();
+            layoutOsd();
+            document.body.classList.add('visible');
+        });
+
+        window.addEventListener('resize', layoutOsd);
+
+        ipcRenderer.on('layer-osd-hide-layer', (_event, animationsEnabled) => {
+            document.body.style.setProperty('--osd-fade-duration', animationsEnabled === false ? '0ms' : '120ms');
+            document.body.classList.remove('visible');
+        });
+    </script>
+</body>
+</html>

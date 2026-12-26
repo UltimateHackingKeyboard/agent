@@ -1,6 +1,6 @@
 import { Action } from '@ngrx/store';
 
-import { ApplicationSettings, AppStartInfo, AppTheme, HardwareConfiguration, KeyLanguage, MacroGroupingSettings, Notification, SharedConfigApplyData } from 'uhk-common';
+import { ApplicationSettings, AppStartInfo, AppTheme, HardwareConfiguration, KeyLanguage, LayerOsdAppearance, LayerOsdBaseLayerModifier, MacroGroupingSettings, Notification, SharedConfigApplyData } from 'uhk-common';
 import { ElectronLogEntry } from '../../models/xterm-log';
 import { NavigationPayload } from '../../models';
 
@@ -28,6 +28,10 @@ export enum ActionTypes {
     PrivilegeWhatWillThisDo = '[app] What will this do clicked',
     SetupPermissionError = '[app] Setup permission error',
     ToggleAnimationEnabled = '[app] Toggle animation enabled',
+    ToggleLayerOsdEnabled = '[app] Toggle layer OSD enabled',
+    SetLayerOsdHoldTime = '[app] Set layer OSD hold time',
+    SetLayerOsdBaseLayerModifier = '[app] Set layer OSD base layer modifier',
+    SetLayerOsdAppearance = '[app] Set layer OSD appearance',
     ToggleKeyboardHalvesAlwaysJoined = '[app] Toggle keyboard halves always joined',
     SetMacroGroupingSettings = '[app] Set macro grouping settings',
     ToggleMinimizeToTray = '[app] Toggle minimize to tray',
@@ -174,6 +178,34 @@ export class ToggleAnimationEnabledAction implements Action {
     }
 }
 
+export class ToggleLayerOsdEnabledAction implements Action {
+    type = ActionTypes.ToggleLayerOsdEnabled;
+
+    constructor(public payload: boolean) {
+    }
+}
+
+export class SetLayerOsdHoldTimeAction implements Action {
+    type = ActionTypes.SetLayerOsdHoldTime;
+
+    constructor(public payload: number) {
+    }
+}
+
+export class SetLayerOsdBaseLayerModifierAction implements Action {
+    type = ActionTypes.SetLayerOsdBaseLayerModifier;
+
+    constructor(public payload: LayerOsdBaseLayerModifier) {
+    }
+}
+
+export class SetLayerOsdAppearanceAction implements Action {
+    type = ActionTypes.SetLayerOsdAppearance;
+
+    constructor(public payload: Partial<LayerOsdAppearance>) {
+    }
+}
+
 export class ToggleKeyboardHalvesAlwaysJoinedAction implements Action {
     type = ActionTypes.ToggleKeyboardHalvesAlwaysJoined;
 
@@ -292,6 +324,10 @@ export type Actions
     | PrivilegeWhatWillThisDoAction
     | SetupPermissionErrorAction
     | ToggleAnimationEnabledAction
+    | ToggleLayerOsdEnabledAction
+    | SetLayerOsdHoldTimeAction
+    | SetLayerOsdBaseLayerModifierAction
+    | SetLayerOsdAppearanceAction
     | ToggleKeyboardHalvesAlwaysJoinedAction
     | SetMacroGroupingSettingsAction
     | ToggleMinimizeToTrayAction

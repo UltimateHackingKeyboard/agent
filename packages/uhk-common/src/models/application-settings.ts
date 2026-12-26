@@ -1,4 +1,6 @@
 import { KeyLanguage } from './key-language.js';
+import { LayerOsdAppearance } from './layer-osd.js';
+import { LayerOsdBaseLayerModifier } from './layer-osd-base-layer-modifier.js';
 import { MacroGroupingSettings } from './macro-grouping-settings.js';
 import { RgbColorInterface } from './rgb-color-interface.js';
 
@@ -61,4 +63,22 @@ export interface ApplicationSettings {
      * When unset then DEFAULT_BOOTLOADER_TIMEOUT_MS is used.
      */
     bootloaderTimeout?: number;
+    /**
+     * If true, holding a layer switcher or modifier key alone shows an on-screen display
+     * with the relevant layer after the configured delay.
+     */
+    layerOsdEnabled?: boolean;
+    /**
+     * Time in milliseconds a layer or modifier key must be held alone before the layer OSD appears.
+     * When unset then DEFAULT_LAYER_OSD_HOLD_TIME_MS is used.
+     */
+    layerOsdHoldTime?: number;
+    /**
+     * Modifier key whose hold alone triggers showing the base layer.
+     */
+    layerOsdBaseLayerModifier?: LayerOsdBaseLayerModifier;
+    /**
+     * Opacity, size, and position of the layer OSD.
+     */
+    layerOsdAppearance?: Partial<LayerOsdAppearance> & { opacity?: number };
 }
