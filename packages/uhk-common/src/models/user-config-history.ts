@@ -4,6 +4,10 @@ export interface HistoryFileInfo {
     filePath: string;
     md5Hash: string;
     timestamp: string;
+    /**
+     * User configuration version stored in the file, or empty string when it could not be read.
+     */
+    userConfigVersion: string;
 }
 
 export interface DeviceUserConfigHistory {

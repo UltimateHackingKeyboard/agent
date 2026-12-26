@@ -12,6 +12,14 @@ export interface HistoryFileInfo {
     displayText: string;
     showRestore: boolean;
     /**
+     * Whether the saved user configuration can be restored with the current Agent and firmware
+     */
+    restoreApplicable: boolean;
+    /**
+     * Explains why the saved user configuration cannot be restored
+     */
+    restoreTooltip: string;
+    /**
      * The timestamp of the saved user configuration
      */
     timestamp: string;

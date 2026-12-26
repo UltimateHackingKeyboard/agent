@@ -13,6 +13,7 @@ import {
     HistoryFileInfo as CommonHistoryFileInfo,
     HostConnections,
     isDeviceProtocolSupportActiveKeymapIndex,
+    isUserConfigVersionHigherThanFirmware,
     isVersionGt,
     isVersionGteV1CanUndefined,
     Keymap,
@@ -24,6 +25,7 @@ import {
     PlayMacroAction,
     RIGHT_TRACKPOINT_MODULE,
     RightSlotModules,
+    shouldUpgradeAgent,
     UHK_60_DEVICE,
     UHK_60_V2_DEVICE,
     UHK_80_DEVICE,
@@ -737,20 +739,32 @@ export const getUserConfigHistoryComponentState = createSelector(
     getUserConfiguration,
     getMd5HasOfUserConfig,
     isUserConfigSaving,
+    disableUpdateAgentProtection,
+    getHardwareModules,
     (inElectron,
         hardwareConfig: HardwareConfiguration,
         state: fromUserConfigHistory.State,
         userConfig: UserConfiguration,
         md5Hash: string,
-        saving: boolean): UserConfigHistoryComponentState => {
+        saving: boolean,
+        disableAgentUpgradeProtection: boolean,
+        hardwareModules: HardwareModules): UserConfigHistoryComponentState => {
         let foundFirstCurrent = false;
+        const firmwareUserConfigVersion = hardwareModules.rightModuleInfo?.userConfigVersion;
 
         function fileMapper(file: CommonHistoryFileInfo): HistoryFileInfo {
             const showRestore = file.md5Hash !== md5Hash;
             let displayText: string;
+            let restoreTooltip = '';
 
             if (showRestore) {
                 displayText = 'Restore';
+
+                if (shouldUpgradeAgent(file.userConfigVersion, disableAgentUpgradeProtection)) {
+                    restoreTooltip = `The user configuration version (${file.userConfigVersion}) is too high for this Agent (supports up to ${VERSIONS.userConfigVersion}). Please update Agent.`;
+                } else if (isUserConfigVersionHigherThanFirmware(file.userConfigVersion, firmwareUserConfigVersion)) {
+                    restoreTooltip = `The user configuration version (${file.userConfigVersion}) is too high for this firmware (supports up to ${firmwareUserConfigVersion}). Please update the firmware or use a compatible configuration.`;
+                }
             } else if (foundFirstCurrent) {
                 displayText = 'Same as current';
             } else {
@@ -762,6 +776,8 @@ export const getUserConfigHistoryComponentState = createSelector(
                 timestamp: file.timestamp,
                 displayText,
                 showRestore,
+                restoreApplicable: !restoreTooltip,
+                restoreTooltip,
                 file: file.filePath
             };
         }

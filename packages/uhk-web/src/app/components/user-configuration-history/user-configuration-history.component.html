@@ -48,7 +48,13 @@
                     <button type="button"
                             class="btn btn-link btn-padding-0"
                             *ngIf="fileInfo.showRestore"
-                            (click)="getUserConfigFromHistory.emit(fileInfo.file)"
+                            [class.restore-disabled]="!fileInfo.restoreApplicable"
+                            [class.text-body-secondary]="!fileInfo.restoreApplicable"
+                            [class.text-dotted]="!fileInfo.restoreApplicable"
+                            [ngbTooltip]="fileInfo.restoreTooltip"
+                            [disableTooltip]="!fileInfo.restoreTooltip"
+                            [attr.aria-disabled]="!fileInfo.restoreApplicable"
+                            (click)="onRestoreClick(fileInfo)"
                             [disabled]="state.disabled">
                         {{ fileInfo.displayText }}
                     </button>
@@ -73,7 +79,13 @@
                 <button type="button"
                         class="btn btn-link btn-padding-0"
                         *ngIf="fileInfo.showRestore"
-                        (click)="getUserConfigFromHistory.emit(fileInfo.file)"
+                        [class.restore-disabled]="!fileInfo.restoreApplicable"
+                        [class.text-body-secondary]="!fileInfo.restoreApplicable"
+                        [class.text-dotted]="!fileInfo.restoreApplicable"
+                        [ngbTooltip]="fileInfo.restoreTooltip"
+                        [disableTooltip]="!fileInfo.restoreTooltip"
+                        [attr.aria-disabled]="!fileInfo.restoreApplicable"
+                        (click)="onRestoreClick(fileInfo)"
                         [disabled]="state.disabled">
                     {{ fileInfo.displayText }}
                 </button>

@@ -3,3 +3,12 @@
     color: var(--color-configuration-history-text);
     cursor: default;
 }
+
+.restore-disabled {
+    cursor: not-allowed;
+
+    &:hover,
+    &:focus {
+        text-decoration-style: dotted;
+    }
+}
