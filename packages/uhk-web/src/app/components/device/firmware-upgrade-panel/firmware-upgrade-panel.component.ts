@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 
 @Component({
     selector: 'firmware-upgrade-panel',
@@ -8,5 +8,6 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Output } from '@angul
     styleUrls: ['./firmware-upgrade-panel.component.scss']
 })
 export class FirmwareUpgradePanelComponent {
+    @Input() upgradeFirmwareTooltip = '';
     @Output() updateFirmware = new EventEmitter<void>();
 }

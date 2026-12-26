@@ -24,6 +24,7 @@
                           (pairHalves)="startHalvesPairing()"
     />
     <firmware-upgrade-panel *ngIf="showFirmwareUpgradePanel"
+                            [upgradeFirmwareTooltip]="upgradeFirmwareTooltip$ | async"
                             [@topNotificationPanelVisible]
                             (updateFirmware)="updateFirmware()"
     >
