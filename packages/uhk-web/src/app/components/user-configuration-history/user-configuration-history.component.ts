@@ -35,4 +35,12 @@ export class UserConfigurationHistoryComponent {
     onSelectTab(index: number): void {
         this.changeTab.emit(index);
     }
+
+    onRestoreClick(fileInfo: HistoryFileInfo): void {
+        if (this.state.disabled || !fileInfo.restoreApplicable) {
+            return;
+        }
+
+        this.getUserConfigFromHistory.emit(fileInfo.file);
+    }
 }

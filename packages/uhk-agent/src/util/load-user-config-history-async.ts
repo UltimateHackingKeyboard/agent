@@ -4,6 +4,7 @@ import {
     convertHistoryFilenameToDisplayText,
     DeviceUserConfigHistory,
     getMd5HashFromFilename,
+    HistoryFileInfo,
     sortStringDesc,
     UHK_DEVICES,
     UNKNOWN_DEVICE,
@@ -11,7 +12,27 @@ import {
 } from 'uhk-common';
 
 import { getUserConfigHistoryDirAsync } from './get-user-config-history-dir-async';
-import { loadUserConfigFromBinaryFile } from './load-user-config-from-binary-file';
+import {
+    loadUserConfigFromBinaryFile,
+    readUserConfigVersionFromBinaryFile,
+} from './load-user-config-from-binary-file';
+
+async function createHistoryFileInfo(filePath: string, fileName: string): Promise<HistoryFileInfo> {
+    let userConfigVersion = '';
+
+    try {
+        userConfigVersion = await readUserConfigVersionFromBinaryFile(filePath);
+    } catch {
+        // Maybe the user config is corrupted.
+    }
+
+    return {
+        filePath,
+        md5Hash: getMd5HashFromFilename(fileName),
+        timestamp: convertHistoryFilenameToDisplayText(fileName),
+        userConfigVersion,
+    };
+}
 
 export async function loadUserConfigHistoryAsync(): Promise<UserConfigHistory> {
     const history: UserConfigHistory = {
@@ -28,11 +49,7 @@ export async function loadUserConfigHistoryAsync(): Promise<UserConfigHistory> {
 
         if (entryStat.isFile()) {
             if (path.extname(entry) === '.bin') {
-                history.commonFiles.push({
-                    filePath,
-                    md5Hash: getMd5HashFromFilename(entry),
-                    timestamp: convertHistoryFilenameToDisplayText(entry),
-                });
+                history.commonFiles.push(await createHistoryFileInfo(filePath, entry));
             }
         } else if (entryStat.isDirectory()) {
             const entrySplit = entry.split('-');
@@ -48,20 +65,20 @@ export async function loadUserConfigHistoryAsync(): Promise<UserConfigHistory> {
             }
 
             const deviceHistoryDir = path.join(userConfigHistoryDir, entry);
+            const fileNames = (await readdir(deviceHistoryDir))
+                .filter(file => path.extname(file) === '.bin')
+                .sort(sortStringDesc);
+            const files: HistoryFileInfo[] = [];
+
+            for (const file of fileNames) {
+                files.push(await createHistoryFileInfo(path.join(deviceHistoryDir, file), file));
+            }
+
             const deviceHistory: DeviceUserConfigHistory = {
                 uniqueId: Number.parseInt(entrySplit[0], 10),
                 device: UHK_DEVICES.find(device => device.id === deviceId) || UNKNOWN_DEVICE,
                 deviceName: '',
-                files: (await readdir(deviceHistoryDir))
-                    .filter(file => path.extname(file) === '.bin')
-                    .sort(sortStringDesc)
-                    .map(file => {
-                        return {
-                            filePath: path.join(deviceHistoryDir, file),
-                            md5Hash: getMd5HashFromFilename(file),
-                            timestamp: convertHistoryFilenameToDisplayText(file),
-                        };
-                    }),
+                files,
             };
 
             for (const file of deviceHistory.files) {
