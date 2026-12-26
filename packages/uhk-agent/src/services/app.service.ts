@@ -23,6 +23,8 @@ export class AppService extends MainServiceBase {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
         ipcMain.on(IpcEvents.app.openConfigFolder, this.openConfigFolder.bind(this));
         // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+        ipcMain.handle(IpcEvents.app.getAgentDataFolder, this.getAgentDataFolder.bind(this));
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
         ipcMain.on(IpcEvents.app.openUrl, this.openUrl.bind(this));
         ipcMain.handle(IpcEvents.app.getConfig, async (event, key: string) => {
             logService.misc(`[AppService] get-config: ${key}`);
@@ -68,7 +70,11 @@ export class AppService extends MainServiceBase {
     }
 
     private openConfigFolder() {
-        shell.showItemInFolder(app.getPath('userData'));
+        void shell.openPath(app.getPath('userData'));
+    }
+
+    private getAgentDataFolder(): string {
+        return app.getPath('userData');
     }
 
     private openUrl(event: Electron.Event, urls: Array<string>) {

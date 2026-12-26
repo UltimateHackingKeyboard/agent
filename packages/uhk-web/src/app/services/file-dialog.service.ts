@@ -84,4 +84,11 @@ export class FileDialogService {
     getDefaultSharedConfigurationFilePath(): Observable<string> {
         return of(SHARED_CONFIG_DEFAULT_FILE_NAME);
     }
+
+    /**
+     * The expanded path of the folder where Agent stores its data files.
+     */
+    getAgentDataFolderPath(): Observable<string> {
+        return of('');
+    }
 }

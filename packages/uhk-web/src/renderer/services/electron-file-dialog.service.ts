@@ -69,6 +69,12 @@ export class ElectronFileDialogService extends FileDialogService {
         );
     }
 
+    getAgentDataFolderPath(): Observable<string> {
+        return from(
+            this.ipcInvoke<string>(IpcEvents.app.getAgentDataFolder)
+        );
+    }
+
     /**
      * The native open dialog never appeared, so the renderer's own
      * <input type="file"> picker cannot help either: Chromium's file chooser goes

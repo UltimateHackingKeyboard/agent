@@ -116,7 +116,14 @@
 </div>
 
 <div class="col-12 mt-2">
-    <button type="button" class="btn btn-link px-0 pt-0 mb-2" (click)="openConfigFolder()">Open Agent data folder</button>
+    <div class="mb-2">
+        <span>Agent data folder:</span>
+        <ng-container *ngIf="agentDataFolder$ | async as agentDataFolder">
+            <button type="button"
+                    class="btn btn-link px-0 py-0 ms-1 text-break"
+                    (click)="openConfigFolder()">{{ agentDataFolder }}</button>
+        </ng-container>
+    </div>
     <h2 class="h5">Configuration file</h2>
     <ng-container *ngIf="sharedConfigurationFile$ | async as sharedConfigurationFile">
         <div>

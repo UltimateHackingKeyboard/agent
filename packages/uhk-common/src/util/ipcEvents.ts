@@ -4,6 +4,7 @@ export class App {
     public static readonly getAppStartInfoReply = 'app-get-start-info-reply';
     public static readonly exit = 'app-exit';
     public static readonly openConfigFolder = 'open-config-folder';
+    public static readonly getAgentDataFolder = 'app-get-agent-data-folder';
     public static readonly openUrl = 'open-url';
     public static readonly getConfig = 'app-get-config';
     public static readonly minimizeToTrayChanged = 'app-minimize-to-tray-changed';

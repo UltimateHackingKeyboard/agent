@@ -70,6 +70,7 @@ export class SettingsComponent {
     sharedConfigurationFilePath$: Observable<string | undefined>;
     hasSharedConfigurationFilePath$: Observable<boolean>;
     sharedConfigurationFile$: Observable<{ filePath: string; isDefault: boolean }>;
+    agentDataFolder$: Observable<string>;
     detectSharedConfigurationChanges$: Observable<boolean>;
     macroGroupingMaxDepth = MACRO_GROUPING_MAX_DEPTH;
     keyLanguages = KEY_LANGUAGE_OPTIONS;
@@ -103,6 +104,7 @@ export class SettingsComponent {
                 isDefault: !filePath,
             }))
         );
+        this.agentDataFolder$ = this.fileDialogService.getAgentDataFolderPath();
         this.detectSharedConfigurationChanges$ = this.store.select(getDetectSharedConfigurationChanges);
     }
 
