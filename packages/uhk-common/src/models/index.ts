@@ -23,6 +23,8 @@ export * from './init-backlighting-color-palette.js';
 export * from './ipc-response.js';
 export * from './key-language.js';
 export * from './keyboard-layout.enum.js';
+export * from './layer-osd.js';
+export * from './layer-osd-base-layer-modifier.js';
 export * from './left-slot-modules.js';
 export * from './app-start-info.js';
 export * from './configuration-reply.js';

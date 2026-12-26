@@ -26,6 +26,7 @@ import { DonglePairingPanelComponent } from './components/device/dongle-pairing-
 import { HalvesPairingPanelComponent } from './components/device/halves-pairing-panel/halves-pairing-panel.component';
 import { SharedConfigChangePanelComponent } from './components/shared-config-change-panel/shared-config-change-panel.component';
 import { KeyboardSliderComponent } from './components/keyboard/slider';
+import { LayerOsdRendererComponent } from './components/layer-osd/layer-osd-renderer.component';
 import {
     AdvancedSettingsPageComponent,
     BatterySettingsComponent,
@@ -259,6 +260,7 @@ import appInitFactory from './services/app-init-factory';
         SettingsComponent,
         SvgSpriteImage,
         KeyboardSliderComponent,
+        LayerOsdRendererComponent,
         CancelableDirective,
         DragAndDropDirective,
         SafeStylePipe,

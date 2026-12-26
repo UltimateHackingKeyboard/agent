@@ -108,6 +108,9 @@ export class SvgKeyboardComponent implements AfterViewInit, OnInit, OnChanges {
     @Input() uhkThemeColors: UhkThemeColors;
     @Input() lastEditedKey: LastEditedKey;
     @Input() embedded = false;
+    @Input() disableAnimations = false;
+    @Input() showModuleNav = true;
+    @Input() showNoteNumbers = false;
     @Output() keyClick = new EventEmitter<SvgKeyboardKeyClickEvent>();
     @Output() keyHover = new EventEmitter<SvgKeyHoverEvent>();
     @Output() capture = new EventEmitter<SvgKeyboardCaptureEvent>();
@@ -126,6 +129,7 @@ export class SvgKeyboardComponent implements AfterViewInit, OnInit, OnChanges {
     }>;
     separator: SvgSeparator;
     separatorStyle: SafeStyle;
+    noteNumbers: Map<number, Map<number, number>> = new Map();
     descriptionAnimation = 'down';
     fadeSeparatorAnimationTime = '200ms 500ms';
     descriptionAnimationParams: DescriptionAnimationParams;
@@ -150,6 +154,7 @@ export class SvgKeyboardComponent implements AfterViewInit, OnInit, OnChanges {
 
     ngOnInit() {
         this.setModules();
+        this.updateNoteNumbers();
     }
 
     ngOnChanges(changes: SimpleChanges) {
@@ -160,6 +165,10 @@ export class SvgKeyboardComponent implements AfterViewInit, OnInit, OnChanges {
 
         if (changes['keyboardLayout']) {
             this.setModules();
+        }
+
+        if (changes.moduleConfig) {
+            this.updateNoteNumbers();
         }
 
         if (changes.embedded) {
@@ -299,5 +308,23 @@ export class SvgKeyboardComponent implements AfterViewInit, OnInit, OnChanges {
         this.modules = this.svgModuleProvider.getSvgModules(this.keyboardLayout, this.halvesInfo);
         this.separator = this.svgModuleProvider.getSvgSeparator();
         this.separatorStyle = this.sanitizer.bypassSecurityTrustStyle(this.separator.style);
+    }
+
+    private updateNoteNumbers(): void {
+        const noteNumbers = new Map<number, Map<number, number>>();
+        let index = 1;
+        const modules = [...(this.moduleConfig ?? [])].sort((a, b) => a.id - b.id);
+
+        for (const moduleConfig of modules) {
+            const keyNumbers = new Map<number, number>();
+            moduleConfig.keyActions?.forEach((keyAction, keyId) => {
+                if (keyAction?.label?.trim()) {
+                    keyNumbers.set(keyId, index++);
+                }
+            });
+            noteNumbers.set(moduleConfig.id, keyNumbers);
+        }
+
+        this.noteNumbers = noteNumbers;
     }
 }

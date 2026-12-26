@@ -107,6 +107,7 @@ import {
     saveUserConfigHistoryAsync
 } from '../util';
 
+import { LayerOsdService } from './layer-osd.service';
 import { QueueManager } from './queue-manager';
 import { ZephyrLogService } from './zephyr-log.service';
 
@@ -154,7 +155,8 @@ export class DeviceService {
                 private device: UhkHidDevice,
                 private operations: UhkOperations,
                 private options: CommandLineArgs,
-                private rootDir: string
+                private rootDir: string,
+                private layerOsdService: LayerOsdService
     ) {
         this.dongleZephyrLogService =  new ZephyrLogService({
             cliArgs: this.options,
@@ -1276,6 +1278,7 @@ export class DeviceService {
     public async stopPollUhkDevice(): Promise<void> {
         this.logService.misc('[DeviceService] stop poll UHK Device');
         this._pollerAllowed = false;
+        this.layerOsdService?.reset();
 
         while (true) {
             if (!this._uhkDevicePolling) {
@@ -1442,6 +1445,15 @@ export class DeviceService {
                         }
                     }
 
+                    const isLayerOsdDeviceConnected = !!state.connectedDevice
+                        && state.hasPermission
+                        && state.communicationInterfaceAvailable
+                        && !state.multiDevice;
+                    this.layerOsdService?.update(
+                        isLayerOsdDeviceConnected ? this.device.getLastDeviceState() : undefined,
+                        deviceProtocolVersion
+                    );
+
                     if (state.isMacroStatusDirty) {
                         this._checkStatusBuffer = true;
                     }
@@ -1460,6 +1472,7 @@ export class DeviceService {
                         await this.leftHalfZephyrLogService.disable();
                     }
                 } catch (err) {
+                    this.layerOsdService?.reset();
                     this.logService.error('[DeviceService] Device connection state query error', err);
                 }
             }

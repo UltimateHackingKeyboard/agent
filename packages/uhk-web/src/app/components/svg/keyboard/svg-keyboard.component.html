@@ -17,8 +17,11 @@
            [moduleId]="module.id"
            [moduleNavCircle]="module.moduleNavCircle"
            [moduleNavPath]="module.moduleNavPath"
+           [noteNumbers]="noteNumbers"
+           [showModuleNav]="showModuleNav"
+           [showNoteNumbers]="showNoteNumbers"
            [selectedKey]="selectedKey"
-           [@fadeKeyboard]="{value:'', params: { animationTime: modulesState[module.id]?.animationTime || '0ms' } }"
+           [@fadeKeyboard]="disableAnimations ? null : {value:'', params: { animationTime: modulesState[module.id]?.animationTime || '0ms' } }"
            [selected]="selectedKey?.moduleId === module.id"
            [uhkThemeColors]="uhkThemeColors"
            [lastEdited]="lastEditedKey?.moduleId === module.id"
@@ -29,7 +32,7 @@
            (navigateToModuleSettings)="onNavigateToModuleSettings(module.id)"
     />
 
-    <svg:path [@fadeSeparator]="{value:'', params: { animationTime: fadeSeparatorAnimationTime } }"
+    <svg:path [@fadeSeparator]="disableAnimations ? null : {value:'', params: { animationTime: fadeSeparatorAnimationTime } }"
               *ngIf="halvesInfo.areHalvesMerged"
               [attr.d]="separator.d"
               [attr.style]="separatorStyle" />

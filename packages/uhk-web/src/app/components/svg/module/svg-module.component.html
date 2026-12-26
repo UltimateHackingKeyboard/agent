@@ -9,12 +9,12 @@
             [attr.fill]="uhkThemeColors?.svgKeyboardCoverColors.fillColor"
             [attr.stroke]="uhkThemeColors?.svgKeyboardCoverColors.strokeColor"/>
 
-<svg:g class="module-nav" *ngIf="moduleNavPath && moduleNavCircle" (click)="navigateToModuleSettings.emit()">
+<svg:g class="module-nav" *ngIf="showModuleNav && moduleNavPath && moduleNavCircle" (click)="navigateToModuleSettings.emit()">
     <svg:circle [attr.cx]="moduleNavCircle.cx"
                 [attr.cy]="moduleNavCircle.cy"
                 [attr.r]="moduleNavCircle.r"
                 [attr.fill]="uhkThemeColors?.svgKeyboardCoverColors.fillColor"
-                [attr.stroke]="uhkThemeColors.backgroundColor"
+                [attr.stroke]="uhkThemeColors?.backgroundColor"
                 [attr.stroke-width]="moduleNavCircle['stroke-width']"
                 />
     <svg:path [attr.d]="moduleNavPath.d" />
@@ -34,6 +34,7 @@
             [hostConnections]="hostConnections"
             [macroMap]="macroMap"
             [moduleId]="moduleId"
+            [noteNumber]="getNoteNumber(i)"
             [lastEdited]="lastEdited"
             [lastEditedKey]="lastEditedKey"
             (keyClick)="onKeyClick(i, $event)"

@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>UHK Layer OSD Editor</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            background: transparent;
+            color: #f4f4f5;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            user-select: none;
+            -webkit-user-drag: none;
+        }
+
+        .backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.32);
+        }
+
+        .controls {
+            position: fixed;
+            top: 16px;
+            left: 50%;
+            z-index: 2;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px 16px;
+            width: min(1080px, calc(100vw - 32px));
+            padding: 12px 16px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 14px;
+            background: rgba(20, 20, 24, 0.94);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            transform: translateX(-50%);
+        }
+
+        .controls-title {
+            font-size: 15px;
+            font-weight: 600;
+            margin-right: 4px;
+        }
+
+        .control {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #d4d4d8;
+        }
+
+        .control input[type="range"] {
+            width: 86px;
+            accent-color: #6ea8fe;
+        }
+
+        .control-value {
+            min-width: 32px;
+            color: #a1a1aa;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .controls button {
+            padding: 5px 11px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 6px;
+            background: #27272a;
+            color: #f4f4f5;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .controls button:hover {
+            background: #3f3f46;
+        }
+
+        .controls button.primary {
+            border-color: #4d8ee8;
+            background: #3b82f6;
+            color: #fff;
+        }
+
+        .controls button.primary:hover {
+            background: #2563eb;
+        }
+
+        .hint {
+            width: 100%;
+            color: #a1a1aa;
+            font-size: 11px;
+        }
+
+        .preview {
+            position: absolute;
+            z-index: 1;
+            cursor: move;
+            outline: 1px dashed rgba(255, 255, 255, 0.4);
+            outline-offset: 4px;
+            touch-action: none;
+        }
+
+        .preview > .osd {
+            position: absolute;
+            margin: 0;
+        }
+
+        .preview > .osd * {
+            pointer-events: none;
+        }
+
+        .osd {
+            display: flex;
+            flex-direction: column;
+            padding: 12px 16px 14px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 16px;
+            background: rgba(20, 20, 24, var(--osd-background-opacity, 0.92));
+            overflow: hidden;
+        }
+
+        .osd-header {
+            display: flex;
+            align-items: baseline;
+            justify-content: center;
+            min-height: 24px;
+            margin-bottom: 4px;
+            color: #fff;
+            opacity: var(--osd-content-opacity, 1);
+            text-shadow:
+                -1px -1px 0 #000,
+                0 -1px 0 #000,
+                1px -1px 0 #000,
+                -1px 0 0 #000,
+                1px 0 0 #000,
+                -1px 1px 0 #000,
+                0 1px 0 #000,
+                1px 1px 0 #000;
+            white-space: nowrap;
+        }
+
+        .osd-layer-name {
+            font-size: 22px;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+        }
+
+        .osd-keymap-name {
+            overflow: hidden;
+            font-size: 18px;
+            font-weight: 500;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .osd-header-separator {
+            margin: 0 0.25em;
+            font-size: 20px;
+        }
+
+        .osd-preview {
+            display: flex;
+            flex: 1;
+            align-items: center;
+            justify-content: center;
+            min-height: 0;
+            opacity: var(--osd-content-opacity, 1);
+        }
+
+        .osd-preview svg {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .osd-notes {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 3px 10px;
+            max-height: 4.05em;
+            margin-top: 6px;
+            overflow: hidden;
+            color: #e4e4e7;
+            font-size: 11px;
+            line-height: 1.35;
+            opacity: var(--osd-content-opacity, 1);
+        }
+
+        .osd-notes[hidden] {
+            display: none;
+        }
+
+        .osd-note {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 5px;
+            min-width: 0;
+            max-width: 100%;
+        }
+
+        .osd-note-key {
+            flex: none;
+            padding: 0 5px;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 600;
+            line-height: 1.35;
+            white-space: nowrap;
+        }
+
+        .osd-note-text {
+            max-width: 280px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .osd.no-preview .osd-preview {
+            display: none;
+        }
+
+        .osd.no-preview .osd-header {
+            align-items: center;
+            flex: 1;
+            justify-content: center;
+            margin-bottom: 0;
+        }
+
+        .resize-handle {
+            position: absolute;
+            right: -10px;
+            bottom: -10px;
+            z-index: 3;
+            width: 22px;
+            height: 22px;
+            border: 2px solid #fff;
+            border-radius: 5px;
+            background: #3b82f6;
+            cursor: nwse-resize;
+            touch-action: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="backdrop"></div>
+    <div class="controls">
+        <span class="controls-title">Layer OSD</span>
+        <label class="control">
+            Background
+            <input id="background-opacity" type="range" min="0" max="100" step="1">
+            <span id="background-opacity-value" class="control-value"></span>
+        </label>
+        <label class="control">
+            Content
+            <input id="content-opacity" type="range" min="10" max="100" step="1">
+            <span id="content-opacity-value" class="control-value"></span>
+        </label>
+        <button id="center" type="button">Center</button>
+        <button id="reset" type="button">Reset</button>
+        <button id="done" type="button" class="primary">Done</button>
+        <div class="hint">Drag the overlay to move it, or drag the bottom-right handle to resize it. Changes are applied immediately.</div>
+    </div>
+
+    <div id="preview" class="preview" hidden>
+        <div id="osd" class="osd no-preview">
+            <div class="osd-header">
+                <span id="keymap-name" class="osd-keymap-name"></span>
+                <span id="header-separator" class="osd-header-separator">:</span>
+                <span id="layer-name" class="osd-layer-name"></span>
+            </div>
+            <div id="layer-preview" class="osd-preview"></div>
+            <div id="layer-notes" class="osd-notes" hidden></div>
+        </div>
+        <div id="resize-handle" class="resize-handle" title="Resize"></div>
+    </div>
+
+    <script>
+        const { ipcRenderer } = window.electron;
+
+        const DEFAULT_APPEARANCE = {
+            backgroundOpacity: 0.92,
+            contentOpacity: 1,
+            width: 780,
+            height: 460,
+            positionX: 0.5,
+            positionY: 0.9,
+        };
+        const MIN_BACKGROUND_OPACITY = 0;
+        const MIN_CONTENT_OPACITY = 0.1;
+        const MAX_OPACITY = 1;
+        const MIN_WIDTH = 320;
+        const MAX_WIDTH = 2000;
+        const MIN_HEIGHT = 200;
+        const MAX_HEIGHT = 1200;
+        const FRAME_MARGIN = 8;
+        const PAD_TOP = 12;
+        const PAD_RIGHT = 16;
+        const PAD_BOTTOM = 14;
+        const PAD_LEFT = 16;
+        const PANEL_BORDER = 2;
+        const HEADER_GAP = 4;
+        const NOTES_GAP = 6;
+
+        const preview = document.getElementById('preview');
+        const osd = document.getElementById('osd');
+        const header = osd.querySelector('.osd-header');
+        const layerName = document.getElementById('layer-name');
+        const keymapName = document.getElementById('keymap-name');
+        const headerSeparator = document.getElementById('header-separator');
+        const layerPreview = document.getElementById('layer-preview');
+        const layerNotes = document.getElementById('layer-notes');
+        const resizeHandle = document.getElementById('resize-handle');
+        const backgroundOpacityInput = document.getElementById('background-opacity');
+        const backgroundOpacityValue = document.getElementById('background-opacity-value');
+        const contentOpacityInput = document.getElementById('content-opacity');
+        const contentOpacityValue = document.getElementById('content-opacity-value');
+        const centerButton = document.getElementById('center');
+        const resetButton = document.getElementById('reset');
+        const doneButton = document.getElementById('done');
+
+        let appearance = { ...DEFAULT_APPEARANCE };
+        let initialized = false;
+        let sendTimer = null;
+        let pendingSend = false;
+        let dragState = null;
+        let contentAspect = 1250 / 600;
+        let hasPreview = false;
+        let currentKeyNotes = [];
+
+        function clamp(value, min, max) {
+            return Math.min(Math.max(value, min), max);
+        }
+
+        function effectiveWidth(value) {
+            return clamp(value, MIN_WIDTH, Math.max(MIN_WIDTH, window.innerWidth));
+        }
+
+        function effectiveHeight(value) {
+            return clamp(value, MIN_HEIGHT, Math.max(MIN_HEIGHT, window.innerHeight));
+        }
+
+        function normalizeIncoming(value) {
+            const incoming = value || {};
+            const legacyOpacity = Number.isFinite(incoming.opacity) ? incoming.opacity : undefined;
+            return {
+                backgroundOpacity: clamp(
+                    Number.isFinite(incoming.backgroundOpacity)
+                        ? incoming.backgroundOpacity
+                        : legacyOpacity ?? DEFAULT_APPEARANCE.backgroundOpacity,
+                    MIN_BACKGROUND_OPACITY,
+                    MAX_OPACITY
+                ),
+                contentOpacity: clamp(
+                    Number.isFinite(incoming.contentOpacity)
+                        ? incoming.contentOpacity
+                        : legacyOpacity ?? DEFAULT_APPEARANCE.contentOpacity,
+                    MIN_CONTENT_OPACITY,
+                    MAX_OPACITY
+                ),
+                width: effectiveWidth(Number.isFinite(incoming.width) ? incoming.width : DEFAULT_APPEARANCE.width),
+                height: effectiveHeight(Number.isFinite(incoming.height) ? incoming.height : DEFAULT_APPEARANCE.height),
+                positionX: clamp(Number.isFinite(incoming.positionX) ? incoming.positionX : DEFAULT_APPEARANCE.positionX, 0, 1),
+                positionY: clamp(Number.isFinite(incoming.positionY) ? incoming.positionY : DEFAULT_APPEARANCE.positionY, 0, 1),
+            };
+        }
+
+        function render() {
+            const viewportWidth = window.innerWidth;
+            const viewportHeight = window.innerHeight;
+            appearance.width = effectiveWidth(appearance.width);
+            appearance.height = effectiveHeight(appearance.height);
+            appearance.backgroundOpacity = clamp(appearance.backgroundOpacity, MIN_BACKGROUND_OPACITY, MAX_OPACITY);
+            appearance.contentOpacity = clamp(appearance.contentOpacity, MIN_CONTENT_OPACITY, MAX_OPACITY);
+            appearance.positionX = clamp(appearance.positionX, 0, 1);
+            appearance.positionY = clamp(appearance.positionY, 0, 1);
+
+            const freeWidth = Math.max(0, viewportWidth - appearance.width);
+            const freeHeight = Math.max(0, viewportHeight - appearance.height);
+            const left = Math.round(freeWidth * appearance.positionX);
+            const top = Math.round(freeHeight * appearance.positionY);
+
+            preview.style.left = `${left}px`;
+            preview.style.top = `${top}px`;
+            preview.style.width = `${appearance.width}px`;
+            preview.style.height = `${appearance.height}px`;
+            osd.style.setProperty('--osd-background-opacity', String(appearance.backgroundOpacity));
+            osd.style.setProperty('--osd-content-opacity', String(appearance.contentOpacity));
+            renderKeyNotes();
+            layoutPreviewOsd();
+
+            backgroundOpacityInput.value = String(Math.round(appearance.backgroundOpacity * 100));
+            backgroundOpacityValue.textContent = `${Math.round(appearance.backgroundOpacity * 100)}%`;
+            contentOpacityInput.value = String(Math.round(appearance.contentOpacity * 100));
+            contentOpacityValue.textContent = `${Math.round(appearance.contentOpacity * 100)}%`;
+        }
+
+        function sendChangeNow() {
+            if (sendTimer) {
+                clearTimeout(sendTimer);
+                sendTimer = null;
+            }
+            pendingSend = false;
+            ipcRenderer.send('layer-osd-editor-appearance-changed', { ...appearance });
+        }
+
+        function scheduleSend() {
+            pendingSend = true;
+            if (sendTimer) {
+                return;
+            }
+            sendTimer = setTimeout(() => {
+                sendTimer = null;
+                if (pendingSend) {
+                    pendingSend = false;
+                    ipcRenderer.send('layer-osd-editor-appearance-changed', { ...appearance });
+                }
+            }, 30);
+        }
+
+        function updateAppearance(next, notify = true) {
+            appearance = normalizeIncoming({ ...appearance, ...next });
+            render();
+            if (notify) {
+                scheduleSend();
+            }
+        }
+
+        function fitSvgToContent() {
+            const svg = layerPreview.querySelector('svg');
+            if (!svg) {
+                return false;
+            }
+
+            svg.removeAttribute('width');
+            svg.removeAttribute('height');
+            try {
+                const bbox = svg.getBBox();
+                if (bbox && bbox.width > 0 && bbox.height > 0) {
+                    const padding = Math.max(4, Math.min(bbox.width, bbox.height) * 0.02);
+                    const width = bbox.width + padding * 2;
+                    const height = bbox.height + padding * 2;
+                    svg.setAttribute('viewBox', `${bbox.x - padding} ${bbox.y - padding} ${width} ${height}`);
+                    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+                    contentAspect = width / height;
+                    return true;
+                }
+            } catch {
+                // Fall through to the SVG viewBox aspect ratio.
+            }
+
+            const viewBox = (svg.getAttribute('viewBox') || '')
+                .trim()
+                .split(/\s+/)
+                .map(Number);
+            if (viewBox.length === 4 && viewBox[2] > 0 && viewBox[3] > 0) {
+                contentAspect = viewBox[2] / viewBox[3];
+            }
+            svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+            return true;
+        }
+
+        function renderKeyNotes() {
+            const notes = Array.isArray(currentKeyNotes) ? currentKeyNotes : [];
+            const showNotes = notes.length > 0;
+            layerNotes.replaceChildren();
+            layerNotes.hidden = !showNotes;
+
+            if (!showNotes) {
+                return;
+            }
+
+            notes.forEach((item, index) => {
+                const row = document.createElement('div');
+                row.className = 'osd-note';
+
+                const key = document.createElement('span');
+                key.className = 'osd-note-key';
+                key.textContent = String(Number.isInteger(item.index) ? item.index : index + 1);
+
+                const text = document.createElement('span');
+                text.className = 'osd-note-text';
+                text.textContent = item.note || '';
+                text.title = item.note || '';
+
+                row.append(key, text);
+                layerNotes.append(row);
+            });
+        }
+
+        function computePreviewOsdSize(maxPanelWidth, maxPanelHeight, headerHeight, notesHeight) {
+            if (!hasPreview) {
+                return {
+                    panelWidth: maxPanelWidth,
+                    panelHeight: Math.min(maxPanelHeight, headerHeight + PAD_TOP + PAD_BOTTOM + PANEL_BORDER),
+                };
+            }
+
+            const innerMaxWidth = Math.max(0, maxPanelWidth - PAD_LEFT - PAD_RIGHT - PANEL_BORDER);
+            const innerMaxHeight = Math.max(0, maxPanelHeight - PAD_TOP - PAD_BOTTOM - PANEL_BORDER - headerHeight - HEADER_GAP - notesHeight);
+            let contentWidth = innerMaxWidth;
+            let contentHeight = contentWidth / contentAspect;
+
+            if (contentHeight > innerMaxHeight) {
+                contentHeight = innerMaxHeight;
+                contentWidth = contentHeight * contentAspect;
+            }
+
+            return {
+                panelWidth: contentWidth + PAD_LEFT + PAD_RIGHT + PANEL_BORDER,
+                panelHeight: contentHeight + headerHeight + HEADER_GAP + notesHeight + PAD_TOP + PAD_BOTTOM + PANEL_BORDER,
+            };
+        }
+
+        function layoutPreviewOsd() {
+            const viewportWidth = preview.clientWidth;
+            const viewportHeight = preview.clientHeight;
+            const maxPanelWidth = Math.max(0, viewportWidth - FRAME_MARGIN * 2);
+            const maxPanelHeight = Math.max(0, viewportHeight - FRAME_MARGIN * 2);
+            const headerHeight = header.offsetHeight;
+            const notesVisible = !layerNotes.hidden;
+            let size = computePreviewOsdSize(maxPanelWidth, maxPanelHeight, headerHeight, 0);
+
+            for (let i = 0; i < 3; i++) {
+                const notesWidth = Math.max(0, size.panelWidth - PAD_LEFT - PAD_RIGHT - PANEL_BORDER);
+                layerNotes.style.width = `${notesWidth}px`;
+                const notesHeight = notesVisible ? layerNotes.offsetHeight + NOTES_GAP : 0;
+                size = computePreviewOsdSize(maxPanelWidth, maxPanelHeight, headerHeight, notesHeight);
+            }
+
+            layerNotes.style.width = `${Math.max(0, Math.round(size.panelWidth) - PAD_LEFT - PAD_RIGHT - PANEL_BORDER)}px`;
+            osd.style.left = `${Math.round((viewportWidth - size.panelWidth) / 2)}px`;
+            osd.style.top = `${FRAME_MARGIN}px`;
+            osd.style.width = `${Math.round(size.panelWidth)}px`;
+            osd.style.height = `${Math.round(size.panelHeight)}px`;
+        }
+
+        function renderPreviewContent(payload) {
+            layerName.textContent = payload?.layerName || '';
+            keymapName.textContent = payload?.keymapName || '';
+            headerSeparator.style.display = payload?.keymapName ? '' : 'none';
+            currentKeyNotes = Array.isArray(payload?.keyNotes) ? payload.keyNotes : [];
+
+            if (payload?.svg) {
+                if (layerPreview.dataset.svg !== payload.svg) {
+                    layerPreview.innerHTML = payload.svg;
+                    layerPreview.dataset.svg = payload.svg;
+                    hasPreview = fitSvgToContent();
+                } else if (!hasPreview) {
+                    hasPreview = fitSvgToContent();
+                }
+                if (hasPreview) {
+                    osd.classList.remove('no-preview');
+                } else {
+                    layerPreview.replaceChildren();
+                    delete layerPreview.dataset.svg;
+                    osd.classList.add('no-preview');
+                }
+            } else {
+                layerPreview.replaceChildren();
+                delete layerPreview.dataset.svg;
+                hasPreview = false;
+                osd.classList.add('no-preview');
+            }
+
+            renderKeyNotes();
+        }
+
+        ipcRenderer.on('layer-osd-editor-init', (_event, data) => {
+            appearance = normalizeIncoming(data.appearance);
+            preview.hidden = false;
+            initialized = true;
+            renderPreviewContent(data.preview);
+            render();
+        });
+
+        ipcRenderer.on('layer-osd-editor-preview', (_event, payload) => {
+            if (!initialized) {
+                return;
+            }
+            renderPreviewContent(payload);
+            layoutPreviewOsd();
+        });
+
+        backgroundOpacityInput.addEventListener('input', () => {
+            updateAppearance({ backgroundOpacity: Number(backgroundOpacityInput.value) / 100 });
+        });
+
+        contentOpacityInput.addEventListener('input', () => {
+            updateAppearance({ contentOpacity: Number(contentOpacityInput.value) / 100 });
+        });
+
+        centerButton.addEventListener('click', () => {
+            updateAppearance({ positionX: 0.5, positionY: 0.5 });
+        });
+
+        resetButton.addEventListener('click', () => {
+            appearance = normalizeIncoming(DEFAULT_APPEARANCE);
+            render();
+            scheduleSend();
+        });
+
+        doneButton.addEventListener('click', () => {
+            if (pendingSend || sendTimer) {
+                sendChangeNow();
+            }
+            ipcRenderer.send('layer-osd-editor-close');
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                if (pendingSend || sendTimer) {
+                    sendChangeNow();
+                }
+                ipcRenderer.send('layer-osd-editor-close');
+            }
+        });
+
+        preview.addEventListener('pointerdown', (event) => {
+            if (event.target === resizeHandle) {
+                return;
+            }
+            event.preventDefault();
+            preview.setPointerCapture(event.pointerId);
+            const viewportWidth = window.innerWidth;
+            const viewportHeight = window.innerHeight;
+            const freeWidth = Math.max(0, viewportWidth - appearance.width);
+            const freeHeight = Math.max(0, viewportHeight - appearance.height);
+            dragState = {
+                pointerId: event.pointerId,
+                mode: 'move',
+                startX: event.clientX,
+                startY: event.clientY,
+                startLeft: freeWidth * appearance.positionX,
+                startTop: freeHeight * appearance.positionY,
+            };
+        });
+
+        resizeHandle.addEventListener('pointerdown', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            resizeHandle.setPointerCapture(event.pointerId);
+            const viewportWidth = window.innerWidth;
+            const viewportHeight = window.innerHeight;
+            const freeWidth = Math.max(0, viewportWidth - appearance.width);
+            const freeHeight = Math.max(0, viewportHeight - appearance.height);
+            dragState = {
+                pointerId: event.pointerId,
+                mode: 'resize',
+                startX: event.clientX,
+                startY: event.clientY,
+                startWidth: appearance.width,
+                startHeight: appearance.height,
+                startLeft: freeWidth * appearance.positionX,
+                startTop: freeHeight * appearance.positionY,
+            };
+        });
+
+        function handlePointerMove(event) {
+            if (!dragState || event.pointerId !== dragState.pointerId) {
+                return;
+            }
+
+            const viewportWidth = window.innerWidth;
+            const viewportHeight = window.innerHeight;
+
+            if (dragState.mode === 'move') {
+                const freeWidth = Math.max(0, viewportWidth - appearance.width);
+                const freeHeight = Math.max(0, viewportHeight - appearance.height);
+                const left = clamp(dragState.startLeft + event.clientX - dragState.startX, 0, freeWidth);
+                const top = clamp(dragState.startTop + event.clientY - dragState.startY, 0, freeHeight);
+                appearance.positionX = freeWidth > 0 ? left / freeWidth : 0.5;
+                appearance.positionY = freeHeight > 0 ? top / freeHeight : 0.5;
+                render();
+                scheduleSend();
+                return;
+            }
+
+            const maxWidth = Math.max(MIN_WIDTH, viewportWidth - dragState.startLeft);
+            const maxHeight = Math.max(MIN_HEIGHT, viewportHeight - dragState.startTop);
+            const width = clamp(dragState.startWidth + event.clientX - dragState.startX, MIN_WIDTH, Math.min(MAX_WIDTH, maxWidth));
+            const height = clamp(dragState.startHeight + event.clientY - dragState.startY, MIN_HEIGHT, Math.min(MAX_HEIGHT, maxHeight));
+            const freeWidth = Math.max(0, viewportWidth - width);
+            const freeHeight = Math.max(0, viewportHeight - height);
+            appearance.width = width;
+            appearance.height = height;
+            appearance.positionX = freeWidth > 0 ? Math.min(dragState.startLeft, freeWidth) / freeWidth : 0.5;
+            appearance.positionY = freeHeight > 0 ? Math.min(dragState.startTop, freeHeight) / freeHeight : 0.5;
+            render();
+            scheduleSend();
+        }
+
+        function handlePointerUp(event) {
+            if (dragState && event.pointerId === dragState.pointerId) {
+                dragState = null;
+                if (pendingSend) {
+                    sendChangeNow();
+                }
+            }
+        }
+
+        window.addEventListener('pointermove', handlePointerMove);
+        window.addEventListener('pointerup', handlePointerUp);
+        window.addEventListener('pointercancel', handlePointerUp);
+
+        window.addEventListener('resize', () => {
+            if (initialized) {
+                render();
+            }
+        });
+    </script>
+</body>
+</html>

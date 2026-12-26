@@ -1,3 +1,4 @@
+<layer-osd-renderer *ngIf="runningInElectron$ | async"></layer-osd-renderer>
 <div class="main-div"
      [class.electron]="runningInElectron$ | async"
      [class.top-notification-panel-visible]="isTopNotificationPanelVisible()">

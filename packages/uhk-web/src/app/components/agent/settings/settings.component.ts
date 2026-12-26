@@ -5,7 +5,15 @@ import { Store } from '@ngrx/store';
 import { Observable, combineLatest } from 'rxjs';
 import { map, take } from 'rxjs/operators';
 
-import { AppTheme, KEY_LANGUAGE_OPTIONS, KeyLanguage, MacroGroupingSettings } from 'uhk-common';
+import {
+    AppTheme,
+    KEY_LANGUAGE_OPTIONS,
+    KeyLanguage,
+    LayerOsdBaseLayerModifier,
+    MacroGroupingSettings,
+    MAX_LAYER_OSD_HOLD_TIME_MS,
+    MIN_LAYER_OSD_HOLD_TIME_MS,
+} from 'uhk-common';
 import {
     AppState,
     appUpdateSettingsState,
@@ -14,6 +22,9 @@ import {
     getAppTheme,
     getDetectSharedConfigurationChanges,
     getKeyLanguage,
+    getLayerOsdBaseLayerModifier,
+    getLayerOsdEnabled,
+    getLayerOsdHoldTime,
     getMacroGroupingSettings,
     getMinimizeToTray,
     getOperatingSystem,
@@ -31,20 +42,29 @@ import {
     SetAppThemeAction,
     SetDetectSharedConfigurationChangesAction,
     SetKeyLanguageAction,
+    SetLayerOsdBaseLayerModifierAction,
+    SetLayerOsdHoldTimeAction,
     SetMacroGroupingSettingsAction,
     SetSharedConfigurationFilePathAction,
     ToggleAnimationEnabledAction,
     ToggleKeyboardHalvesAlwaysJoinedAction,
+    ToggleLayerOsdEnabledAction,
     ToggleMinimizeToTrayAction,
 } from '../../../store/actions/app';
 import { ToggleAlwaysEnableAdvancedModeAction } from '../../../store/actions/advance-settings.action';
 import { OperatingSystem } from '../../../models/operating-system';
+import { AppRendererService } from '../../../services/app-renderer.service';
 import { FileDialogService } from '../../../services/file-dialog.service';
 
 type ThemeOption = {
     id: AppTheme;
     text: string;
     icon: IconDefinition;
+};
+
+type LayerOsdBaseLayerModifierOption = {
+    value: LayerOsdBaseLayerModifier;
+    text: string;
 };
 
 @Component({
@@ -59,6 +79,9 @@ type ThemeOption = {
 export class SettingsComponent {
     updateSettingsState$: Observable<UpdateSettingsState>;
     animationEnabled$: Observable<boolean>;
+    layerOsdEnabled$: Observable<boolean>;
+    layerOsdHoldTime$: Observable<number>;
+    layerOsdBaseLayerModifier$: Observable<LayerOsdBaseLayerModifier>;
     minimizeToTray$: Observable<boolean>;
     appTheme$: Observable<AppTheme>;
     keyLanguage$: Observable<KeyLanguage>;
@@ -74,18 +97,30 @@ export class SettingsComponent {
     detectSharedConfigurationChanges$: Observable<boolean>;
     macroGroupingMaxDepth = MACRO_GROUPING_MAX_DEPTH;
     keyLanguages = KEY_LANGUAGE_OPTIONS;
+    minLayerOsdHoldTime = MIN_LAYER_OSD_HOLD_TIME_MS;
+    maxLayerOsdHoldTime = MAX_LAYER_OSD_HOLD_TIME_MS;
+    layerOsdBaseLayerModifierOptions: LayerOsdBaseLayerModifierOption[] = [
+        { value: LayerOsdBaseLayerModifier.Shift, text: 'Shift' },
+        { value: LayerOsdBaseLayerModifier.Control, text: 'Ctrl' },
+        { value: LayerOsdBaseLayerModifier.Alt, text: 'Alt' },
+        { value: LayerOsdBaseLayerModifier.Super, text: 'Super' },
+    ];
     themes: ThemeOption[] = [
         { id: AppTheme.System, text: 'Follow operating system theme', icon: faDesktop },
         { id: AppTheme.Light, text: 'Light', icon: faSun },
         { id: AppTheme.Dark, text: 'Dark', icon: faMoon },
     ];
 
+    private readonly appRendererService = inject(AppRendererService);
     private readonly store = inject<Store<AppState>>(Store);
     private readonly fileDialogService = inject(FileDialogService);
 
     constructor() {
         this.updateSettingsState$ = this.store.select(appUpdateSettingsState);
         this.animationEnabled$ = this.store.select(getAnimationEnabled);
+        this.layerOsdEnabled$ = this.store.select(getLayerOsdEnabled);
+        this.layerOsdHoldTime$ = this.store.select(getLayerOsdHoldTime);
+        this.layerOsdBaseLayerModifier$ = this.store.select(getLayerOsdBaseLayerModifier);
         this.minimizeToTray$ = this.store.select(getMinimizeToTray);
         this.appTheme$ = this.store.select(getAppTheme);
         this.keyLanguage$ = this.store.select(getKeyLanguage);
@@ -122,6 +157,22 @@ export class SettingsComponent {
 
     toggleAnimationEnabled(enabled: boolean): void {
         this.store.dispatch(new ToggleAnimationEnabledAction(enabled));
+    }
+
+    toggleLayerOsdEnabled(enabled: boolean): void {
+        this.store.dispatch(new ToggleLayerOsdEnabledAction(enabled));
+    }
+
+    setLayerOsdHoldTime(value: number): void {
+        this.store.dispatch(new SetLayerOsdHoldTimeAction(value));
+    }
+
+    selectLayerOsdBaseLayerModifier(value: LayerOsdBaseLayerModifier): void {
+        this.store.dispatch(new SetLayerOsdBaseLayerModifierAction(value));
+    }
+
+    openLayerOsdEditor(): void {
+        this.appRendererService.openLayerOsdEditor();
     }
 
     selectTheme(value: AppTheme) {

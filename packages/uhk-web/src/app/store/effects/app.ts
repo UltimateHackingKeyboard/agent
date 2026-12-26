@@ -68,6 +68,7 @@ export class ApplicationEffects {
                             checkForUpdateOnStartUp: true,
                             everAttemptedSavingToKeyboard: false,
                             animationEnabled: true,
+                            layerOsdEnabled: false,
                             keyboardHalvesAlwaysJoined: false,
                             minimizeToTray: false,
                             ...appSettings
@@ -159,6 +160,10 @@ export class ApplicationEffects {
                 ActionTypes.SetDetectSharedConfigurationChanges,
                 ActionTypes.SetMacroGroupingSettings,
                 ActionTypes.ToggleAnimationEnabled,
+                ActionTypes.ToggleLayerOsdEnabled,
+                ActionTypes.SetLayerOsdHoldTime,
+                ActionTypes.SetLayerOsdBaseLayerModifier,
+                ActionTypes.SetLayerOsdAppearance,
                 ActionTypes.ToggleKeyboardHalvesAlwaysJoined,
                 ActionTypes.ToggleMinimizeToTray,
                 AdvanceSettingsActionTypes.setBootloaderTimeout,

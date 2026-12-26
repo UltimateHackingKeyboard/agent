@@ -2,6 +2,12 @@ h1 {
     margin-bottom: 1rem;
 }
 
+.settings-section + .settings-section {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid color-mix(in srgb, var(--color-sidemenu-border) 50%, transparent);
+}
+
 .macro-grouping-number-input {
     width: 4rem;
 }

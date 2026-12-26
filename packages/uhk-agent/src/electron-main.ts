@@ -3,6 +3,10 @@ import * as process from 'process';
 import setElectronSettingsConfig from './set-electron-settings-config';
 setElectronSettingsConfig();
 
+if (process.platform === 'linux') {
+    app.commandLine.appendSwitch('enable-transparent-visuals');
+}
+
 // If the preferred reduced motion is ON then the font awesome icons don't spin.
 // For some reason the reduced motion accessibility feature is on Laci's machine
 // we could not switch off because we don't find the setting in the config files
@@ -16,6 +20,7 @@ import { UhkHidDevice, UhkOperations } from 'uhk-usb';
 
 import { getLogOptions } from 'uhk-common';
 import { DeviceService } from './services/device.service';
+import { LayerOsdService } from './services/layer-osd.service';
 import { ElectronLogService } from './services/logger.service';
 import { AppUpdateService } from './services/app-update.service';
 import { AppService } from './services/app.service';
@@ -60,6 +65,7 @@ let uhkOperations: UhkOperations;
 let appUpdateService: AppUpdateService;
 let appService: AppService;
 let fileDialogService: FileDialogService;
+let layerOsdService: LayerOsdService;
 let sharedConfigService: SharedConfigService;
 let sudoService: SudoService;
 let packagesDir: string;
@@ -148,9 +154,10 @@ async function createWindow() {
     }
 
     setMenu(win, options.devtools);
-    deviceService = new DeviceService(logger, win, uhkHidDeviceService, uhkOperations, options, packagesDir);
+    layerOsdService = new LayerOsdService(logger, win);
+    deviceService = new DeviceService(logger, win, uhkHidDeviceService, uhkOperations, options, packagesDir, layerOsdService);
     appUpdateService = new AppUpdateService(logger, win, options);
-    appService = new AppService(logger, win, deviceService, options, packagesDir);
+    appService = new AppService(logger, win, deviceService, options, packagesDir, layerOsdService);
     fileDialogService = new FileDialogService(logger, win);
     sharedConfigService = new SharedConfigService(logger, win);
     sudoService = new SudoService(logger, options, deviceService, packagesDir);
@@ -244,6 +251,8 @@ async function windowClosed() {
     appUpdateService = null;
     appService = null;
     fileDialogService = null;
+    layerOsdService?.destroy();
+    layerOsdService = null;
     sharedConfigService?.dispose();
     sharedConfigService = null;
     await uhkHidDeviceService.close();

@@ -51,6 +51,18 @@ module.exports = {
                 {
                     from: 'src/preload.js',
                     to: 'preload.js'
+                },
+                {
+                    from: 'src/layer-osd-preload.js',
+                    to: 'layer-osd-preload.js'
+                },
+                {
+                    from: 'src/layer-osd.html',
+                    to: 'layer-osd.html'
+                },
+                {
+                    from: 'src/layer-osd-editor.html',
+                    to: 'layer-osd-editor.html'
                 }
             ]
         }),

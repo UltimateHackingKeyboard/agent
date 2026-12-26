@@ -88,6 +88,7 @@ export class UhkHidDevice {
     private _device: HIDAsync;
     private _deviceInfo: Device;
     private _hasPermission = false;
+    private _lastDeviceState: DeviceState | undefined;
     private _protocolVersions: ProtocolVersions | undefined;
     private _udevRulesInfo = UdevRulesInfo.Unknown;
 
@@ -432,9 +433,14 @@ export class UhkHidDevice {
             }
         } else if (!result.connectedDevice) {
             this._device = undefined;
+            this._lastDeviceState = undefined;
         }
 
         return result;
+    }
+
+    public getLastDeviceState(): DeviceState | undefined {
+        return this._lastDeviceState;
     }
 
     /**
@@ -478,6 +484,7 @@ export class UhkHidDevice {
      */
     public async close(): Promise<void> {
         this.logService.misc('[UhkHidDevice] Device communication closing.');
+        this._lastDeviceState = undefined;
         if (!this._device) {
             return;
         }
@@ -635,8 +642,8 @@ export class UhkHidDevice {
         this.logService.usb('[UhkHidDevice] USB[T]: Get device state');
         const buffer = await this.write(Buffer.from([UsbCommand.GetDeviceState]));
         const activeLayerNumber = buffer[6] & 0x7f;
-
-        return {
+        const activeLayerToggled = (buffer[6] & 0x80) === 1;
+        const deviceState: DeviceState = {
             isEepromBusy: isBitSet(buffer[1], 0),
             isMacroStatusDirty: buffer[7] !== 0,
             isModuleFlashBusy: isBitSet(buffer[1], 1),
@@ -645,7 +652,12 @@ export class UhkHidDevice {
             activeKeymapIndex: buffer[8],
             activeLayerNumber,
             activeLayerName: LAYER_NUMBER_TO_STRING[activeLayerNumber],
-            activeLayerToggled: (buffer[6] & 0x80) === 1,
+            activeLayerHeld: activeLayerNumber !== 0 && !activeLayerToggled,
+            activeLayerToggled,
+            pressedKeyCount: buffer.length > 9 ? buffer[9] : 0,
+            heldModifierMask: buffer.length > 10 ? buffer[10] : 0,
+            otherInputDuringHold: buffer.length > 11 ? buffer[11] !== 0 : false,
+            pendingDualRoleLayerNumber: buffer.length > 12 ? buffer[12] : 0,
             leftKeyboardHalfSlot: MODULE_ID_TO_STRING[buffer[3]],
             leftModuleSlot: MODULE_ID_TO_STRING[buffer[4]],
             newPairedDevice: isBitSet(buffer[2], 2),
@@ -653,6 +665,10 @@ export class UhkHidDevice {
             isPeerBondBroken: isBitSet(buffer[2], 4),
             rightModuleSlot: MODULE_ID_TO_STRING[buffer[5]]
         };
+
+        this._lastDeviceState = deviceState;
+
+        return deviceState;
     }
 
     async getPairedDevices(): Promise<NewPairedDevice[]> {

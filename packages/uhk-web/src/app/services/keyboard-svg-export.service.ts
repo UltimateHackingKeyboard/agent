@@ -19,6 +19,18 @@ export class KeyboardSvgExportService {
             return;
         }
 
+        const svgString = await this.getSvgStringFromElement(svgKeyboard as SVGElement);
+
+        this.logService.misc('[KeyboardSvgExportService] download svg document.');
+        this.downloadSvg(svgString);
+        this.logService.misc('[KeyboardSvgExportService] done.');
+    }
+
+    public async getSvgStringFromElement(svgKeyboard: SVGElement): Promise<string> {
+        if (!svgKeyboard) {
+            return undefined;
+        }
+
         this.logService.misc('[KeyboardSvgExportService] clone svg-keyboard element.')
         const clonedSvgKeyboard = svgKeyboard.cloneNode(true) as SVGElement;
 
@@ -47,11 +59,7 @@ export class KeyboardSvgExportService {
         this.cleanupClassAttributes(clonedSvgKeyboard);
 
         this.logService.misc('[KeyboardSvgExportService] generate svg document.');
-        const svgString = this.getSvgString(clonedSvgKeyboard);
-
-        this.logService.misc('[KeyboardSvgExportService] download svg document.');
-        this.downloadSvg(svgString);
-        this.logService.misc('[KeyboardSvgExportService] done.');
+        return this.getSvgString(clonedSvgKeyboard);
     }
 
     /**
@@ -586,7 +594,9 @@ export class KeyboardSvgExportService {
             const classValue = element.getAttribute('class')!;
 
             // Keep only classes that match our style pattern (st1, st2, st3, etc.)
-            const classes = classValue.split(/\s+/).filter(cls => /^st\d+$/.test(cls) || cls === 'st-base' || /^st-common\d+$/.test(cls));
+            const classes = classValue.split(/\s+/).filter(cls =>
+                /^st\d+$/.test(cls) || cls === 'st-base' || /^st-common\d+$/.test(cls) || cls === 'note-marker'
+            );
 
             if (classes.length > 0) {
                 element.setAttribute('class', classes.join(' '));

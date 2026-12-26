@@ -210,6 +210,10 @@ export const firmwareUpgradeAllowed = createSelector(runningOnNotSupportedWindow
 export const getEverAttemptedSavingToKeyboard = createSelector(appState, fromApp.getEverAttemptedSavingToKeyboard);
 export const getUdevFileContent = createSelector(appState, fromApp.getUdevFileContent);
 export const getAnimationEnabled = createSelector(appState, fromApp.getAnimationEnabled);
+export const getLayerOsdEnabled = createSelector(appState, fromApp.getLayerOsdEnabled);
+export const getLayerOsdHoldTime = createSelector(appState, fromApp.getLayerOsdHoldTime);
+export const getLayerOsdBaseLayerModifier = createSelector(appState, fromApp.getLayerOsdBaseLayerModifier);
+export const getLayerOsdAppearance = createSelector(appState, fromApp.getLayerOsdAppearance);
 export const getMacroGroupingSettings = createSelector(appState, fromApp.getMacroGroupingSettings);
 export const getMinimizeToTray = createSelector(appState, fromApp.getMinimizeToTray);
 export const getAppTheme = createSelector(appState, fromApp.getAppTheme);
@@ -956,6 +960,10 @@ export const getApplicationSettings = createSelector(
             checkForUpdateOnStartUp: updateSettingsState.checkForUpdateOnStartUp,
             everAttemptedSavingToKeyboard: app.everAttemptedSavingToKeyboard,
             animationEnabled: app.animationEnabled,
+            layerOsdEnabled: app.layerOsdEnabled,
+            layerOsdHoldTime: app.layerOsdHoldTime,
+            layerOsdBaseLayerModifier: app.layerOsdBaseLayerModifier,
+            layerOsdAppearance: app.layerOsdAppearance,
             appTheme: app.appTheme,
             keyLanguage: app.keyLanguage,
             backlightingColorPalette,

@@ -6,6 +6,7 @@ import { AppStartInfo, CommandLineArgs, IpcEvents, LogService } from 'uhk-common
 import { isFlatpak } from 'uhk-usb';
 import { MainServiceBase } from './main-service-base';
 import { DeviceService } from './device.service';
+import { LayerOsdService } from './layer-osd.service';
 import { getUdevFileContentAsync, isRunningOnWayland } from '../util';
 
 export class AppService extends MainServiceBase {
@@ -13,7 +14,8 @@ export class AppService extends MainServiceBase {
                 protected win: Electron.BrowserWindow,
                 private deviceService: DeviceService,
                 private options: CommandLineArgs,
-                private rootDir: string) {
+                private rootDir: string,
+                private layerOsdService: LayerOsdService) {
         super(logService, win);
 
         // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
@@ -38,6 +40,10 @@ export class AppService extends MainServiceBase {
         ipcMain.handle(IpcEvents.app.setConfig, async (event, key: string, value: never) => {
             logService.misc(`[AppService] set-config of "${key}": ${value}`);
             await settings.set(key, value);
+
+            if (key === 'application-settings') {
+                void this.layerOsdService.refreshSettings();
+            }
         });
         logService.misc('[AppService] init success');
     }

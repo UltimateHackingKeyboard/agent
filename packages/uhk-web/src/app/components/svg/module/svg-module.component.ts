@@ -48,6 +48,9 @@ export class SvgModuleComponent implements OnDestroy {
     @Input() moduleNavCircle: any;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     @Input() moduleNavPath: any;
+    @Input() noteNumbers: Map<number, Map<number, number>> = new Map();
+    @Input() showModuleNav = true;
+    @Input() showNoteNumbers = false;
     @Output() keyClick = new EventEmitter<SvgModuleKeyClickEvent>();
     @Output() keyHover = new EventEmitter();
     @Output() capture = new EventEmitter<SvgModuleCaptureEvent>();
@@ -110,5 +113,13 @@ export class SvgModuleComponent implements OnDestroy {
 
     keyboardKeysTrackBy(index: number, key: SvgKeyboardKey): string {
         return `${index}`;
+    }
+
+    getNoteNumber(keyId: number): number | undefined {
+        if (!this.showNoteNumbers) {
+            return undefined;
+        }
+
+        return this.noteNumbers.get(this.moduleId)?.get(keyId);
     }
 }
