@@ -31,6 +31,7 @@ import {
     isStatusBufferErrorHidden,
     getOutOfSpaceWaringData,
     getShowFirmwareUpgradePanel,
+    upgradeFirmwareTooltip,
     getSharedConfigChange
 } from './store';
 import { StartLeftHalfPairingAction } from './store/actions/advance-settings.action';
@@ -121,6 +122,7 @@ export class MainAppComponent implements OnDestroy {
     showFirmwareUpgradePanel: boolean;
     showUpdateAvailable: boolean;
     appUpdateNotification$: Observable<AppUpdateNotificationViewModel>;
+    upgradeFirmwareTooltip$: Observable<string>;
     deviceConfigurationLoaded$: Observable<boolean>;
     runningInElectron$: Observable<boolean>;
     saveToKeyboardState: ProgressButtonState;
@@ -210,6 +212,7 @@ export class MainAppComponent implements OnDestroy {
                 this.cdRef.markForCheck();
             });
         this.appUpdateNotification$ = this.store.select(getAppUpdateNotificationViewModel);
+        this.upgradeFirmwareTooltip$ = this.store.select(upgradeFirmwareTooltip);
         this.deviceConfigurationLoaded$ = this.store.select(deviceConfigurationLoaded);
         this.runningInElectron$ = this.store.select(runningInElectron);
         this.saveToKeyboardStateSubscription = this.store.select(saveToKeyboardState)
