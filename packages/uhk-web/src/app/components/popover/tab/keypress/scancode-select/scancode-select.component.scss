@@ -131,13 +131,18 @@
 }
 
 .scancode-select__tiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(2.25rem, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 1px;
 }
 
 .scancode-select__group--tiled .scancode-select__option {
     width: auto;
+    // Content-sized tiles pack at their own width, so long labels (e.g. "Left Space")
+    // get enough room instead of overlapping their neighbours, and a short last row
+    // is not stretched across the panel.
+    flex: 0 0 auto;
+    min-width: 2.25rem;
     min-height: 1.5rem;
     padding: 0.1rem 0.2rem;
     text-align: center;

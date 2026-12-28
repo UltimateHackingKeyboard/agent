@@ -105,14 +105,6 @@ const SCANCODES = [
             {
                 "id": "29",
                 "text": "Z"
-            },
-            {
-                "id": "50",
-                "text": "ISO #"
-            },
-            {
-                "id": "100",
-                "text": "ISO |"
             }
         ]
     },
@@ -165,6 +157,10 @@ const SCANCODES = [
         "text": "Punctuation",
         "children": [
             {
+                "id": "53",
+                "text": "` ~"
+            },
+            {
                 "id": "45",
                 "text": "- _"
             },
@@ -185,16 +181,16 @@ const SCANCODES = [
                 "text": "\\ |"
             },
             {
+                "id": "50",
+                "text": "ISO #"
+            },
+            {
                 "id": "51",
                 "text": "; :"
             },
             {
                 "id": "52",
                 "text": "' \""
-            },
-            {
-                "id": "53",
-                "text": "` ~"
             },
             {
                 "id": "54",
@@ -207,6 +203,10 @@ const SCANCODES = [
             {
                 "id": "56",
                 "text": "/ ?"
+            },
+            {
+                "id": "100",
+                "text": "ISO |"
             }
         ]
     },

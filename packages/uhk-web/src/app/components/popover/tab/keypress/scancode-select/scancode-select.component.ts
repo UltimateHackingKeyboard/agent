@@ -33,6 +33,20 @@ export interface ScancodeSelectGroup {
     tiled: boolean;
 }
 
+/**
+ * The 'None' dropdown option: HID scancode 0 means no scancode, so a shortcut
+ * can consist of modifiers only. The keypress tab and the macro-argument
+ * scancode dropdown both prepend it to their options.
+ */
+export const NONE_SCANCODE_OPTION: ScancodeSelectOption = {
+    id: '0',
+    text: 'None',
+    additional: {
+        type: 'basic',
+        scancode: 0,
+    },
+};
+
 /** Categories with short labels that render as a compact tile grid. */
 const TILED_GROUPS = new Set([
     'Function',
@@ -105,7 +119,10 @@ export class ScancodeSelectComponent implements OnChanges {
     }
 
     get displayText(): string {
-        return this.selectedOption?.text ?? '';
+        // Values that are not in the option list (e.g. a raw integer key id or a
+        // legacy abbreviation stored in a macro argument) display as their raw id.
+        const option = this.selectedOption;
+        return option ? option.text : this.selectedId;
     }
 
     get flatOptions(): ScancodeSelectOption[] {

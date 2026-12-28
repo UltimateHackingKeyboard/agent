@@ -31,7 +31,7 @@ import { KeyModifierModel } from '../../../../models/key-modifier-model';
 import { mapLeftRightModifierToKeyActionModifier } from '../../../../util';
 import { RemapInfo } from '../../../../models/remap-info';
 import { AppState, getKeyLanguage } from '../../../../store';
-import { ScancodeSelectOption } from './scancode-select';
+import { NONE_SCANCODE_OPTION, ScancodeSelectOption } from './scancode-select';
 
 interface SearchResult {
     isMatch: boolean;
@@ -413,14 +413,7 @@ export class KeypressTabComponent extends Tab implements OnChanges, OnDestroy {
     }
 
     private buildScanCodeGroups(keyLanguage: KeyLanguage): void {
-        this.scanCodeGroups = [{
-            id: '0',
-            text: 'None',
-            additional: {
-                type: 'basic',
-                scancode: 0
-            }
-        }];
+        this.scanCodeGroups = [NONE_SCANCODE_OPTION];
 
         getScancodesForKeyLanguage(keyLanguage).forEach(group => {
             group.children.forEach(child => {

@@ -27,6 +27,8 @@ describe('scancode-labels', () => {
         assert.deepStrictEqual(getBasicScancodeTexts(32, KeyLanguage.Uk), ['3', '£']);
         assert.deepStrictEqual(getBasicScancodeTexts(52, KeyLanguage.Uk), ['\'', '@']);
         assert.deepStrictEqual(getBasicScancodeTexts(50, KeyLanguage.Uk), ['#', '~']);
+        // The UK keycap prints a broken bar (¦); the key still produces '|'.
+        assert.deepStrictEqual(getBasicScancodeTexts(100, KeyLanguage.Uk), ['\\', '¦']);
     });
 
     it('applies Nordic letter and punctuation overrides', ({ assert }) => {
@@ -46,11 +48,66 @@ describe('scancode-labels', () => {
         const letterGroup = groups.find(group => group.text === 'Letter');
         const punctuationGroup = groups.find(group => group.text === 'Punctuation');
 
-        const yKey = letterGroup?.children.find(child => child.id === '28');
-        const semicolonKey = punctuationGroup?.children.find(child => child.id === '51');
+        // Letters are alphabetical by legend: QWERTZ swaps the Y/Z legends of
+        // scancodes 28/29, and the umlaut keys join them as a tail.
+        assert.deepStrictEqual(letterGroup?.children.map(child => child.id + '=' + child.text), [
+            '4=A', '5=B', '6=C', '7=D', '8=E', '9=F', '10=G', '11=H', '12=I', '13=J',
+            '14=K', '15=L', '16=M', '17=N', '18=O', '19=P', '20=Q', '21=R', '22=S', '23=T',
+            '24=U', '25=V', '26=W', '27=X', '29=Y', '28=Z', '52=Ä', '51=Ö', '47=Ü'
+        ]);
+        assert.deepStrictEqual(punctuationGroup?.children.map(child => child.id), [
+            '53', '45', '46', '48', '49', '50', '54', '55', '56', '100'
+        ]);
+    });
 
-        assert.strictEqual(yKey?.text, 'Z');
-        assert.strictEqual(semicolonKey?.text, 'Ö');
+    it('moves the ISO keys from the Letter group into Punctuation for US', ({ assert }) => {
+        const groups = getScancodesForKeyLanguage(KeyLanguage.Us);
+        const letterGroup = groups.find(group => group.text === 'Letter');
+        const punctuationGroup = groups.find(group => group.text === 'Punctuation');
+
+        assert.deepStrictEqual(letterGroup?.children.map(child => child.id + '=' + child.text), [
+            '4=A', '5=B', '6=C', '7=D', '8=E', '9=F', '10=G', '11=H', '12=I', '13=J',
+            '14=K', '15=L', '16=M', '17=N', '18=O', '19=P', '20=Q', '21=R', '22=S', '23=T',
+            '24=U', '25=V', '26=W', '27=X', '28=Y', '29=Z'
+        ]);
+        // The ISO variant of the backslash-position key sits next to the ANSI
+        // one (49), and the extra ISO key closes the group. Grave leads the
+        // group (US-physical order, matching the keyid dropdown), not its HID
+        // scancode slot between ' and ,.
+        assert.deepStrictEqual(
+            punctuationGroup?.children
+                .filter(child => child.id === '49' || child.id === '50' || child.id === '100')
+                .map(child => child.id + '=' + child.text),
+            ['49=\\ |', '50=ISO #', '100=ISO |']
+        );
+        assert.deepStrictEqual(punctuationGroup?.children.map(child => child.id), [
+            '53', '45', '46', '47', '48', '49', '50', '51', '52', '54', '55', '56', '100'
+        ]);
+    });
+
+    it('moves diacritic letter keys into the Letter group for Nordic', ({ assert }) => {
+        const groups = getScancodesForKeyLanguage(KeyLanguage.Nordic);
+        const letterGroup = groups.find(group => group.text === 'Letter');
+        const punctuationGroup = groups.find(group => group.text === 'Punctuation');
+
+        assert.deepStrictEqual(letterGroup?.children.slice(-3).map(child => child.text), ['Å', 'Ä Æ', 'Ö Ø']);
+        assert.deepStrictEqual(punctuationGroup?.children.map(child => child.id), [
+            '53', '45', '46', '48', '49', '50', '54', '55', '56', '100'
+        ]);
+    });
+
+    it('labels the UK ISO key with the broken bar keycap legend', ({ assert }) => {
+        const groups = getScancodesForKeyLanguage(KeyLanguage.Uk);
+        const letterGroup = groups.find(group => group.text === 'Letter');
+        const punctuationGroup = groups.find(group => group.text === 'Punctuation');
+
+        assert.strictEqual(letterGroup?.children.length, 26);
+        assert.deepStrictEqual(
+            punctuationGroup?.children
+                .filter(child => child.id === '49' || child.id === '100')
+                .map(child => child.text),
+            ['\\ |', '\\ ¦']
+        );
     });
 
     it('keeps media labels unchanged for non-US languages', ({ assert }) => {

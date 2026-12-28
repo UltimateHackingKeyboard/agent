@@ -36,7 +36,8 @@
                         <fa-icon [icon]="faUpRightFromSquare"
                                  aria-hidden="true"></fa-icon>
                     </button>
-                    <button class="btn btn-default" [class.active]="showMacroArguments" (click)="toggleMacroArguments()" [ngbTooltip]="showMacroArgumentsTooltip" type="button" [attr.aria-pressed]="showMacroArguments" aria-label="Toggle macro arguments">
+                    <button *ngIf="!hasMacroArgumentDeclarations"
+                            class="btn btn-default" [class.active]="showMacroArguments" (click)="toggleMacroArguments()" [ngbTooltip]="showMacroArgumentsTooltip" type="button" [attr.aria-pressed]="showMacroArguments" aria-label="Toggle macro arguments">
                         <fa-icon [icon]="faBracketsWithDots"
                                  aria-hidden="true" />
                     </button>
@@ -48,12 +49,56 @@
             </tr>
             <tr *ngFor="let macroArgument of playMacroAction.macroArguments; let i = index; let last = last; trackBy:trackByMacroArgumentsFn">
                 <td class="col-label">
-                    $macroArg.{{i + 1}}
+                    <span [ngbTooltip]="getMacroArgumentTooltip(i)">{{ getMacroArgumentLabel(i) }}</span>
                 </td>
                 <td class="col-input">
-                    <input type="text" class="form-control" [ngModel]="macroArgument.value" (ngModelChange)="onMacroArgumentChange($event, i)">
+                    <ng-template [ngIf]="getMacroArgumentType(i) === 'bool'">
+                        <ng-select [items]="boolArgumentOptions"
+                                   [ngModel]="macroArgument.value"
+                                   (ngModelChange)="onMacroArgumentChange($event, i)"
+                                   [clearable]="false"
+                                   [searchable]="false"
+                                   bindLabel="text"
+                                   bindValue="id"
+                                   [class.is-invalid]="!isMacroArgumentValid(i)">
+                        </ng-select>
+                    </ng-template>
+                    <ng-template [ngIf]="getMacroArgumentType(i) === 'keyid'">
+                        <scancode-select [items]="keyidArgumentOptions"
+                                         [selectedId]="getKeyidSelectedId(i)"
+                                         (selectedIdChange)="onMacroArgumentChange($event, i)"
+                                         [addTag]="addKeyidTag"
+                                         [addTagText]="getKeyidAddTagText"
+                                         [searchFn]="searchKeyidOption">
+                        </scancode-select>
+                    </ng-template>
+                    <ng-template [ngIf]="isScancodeArgument(i)">
+                        <div class="scancode-argument">
+                            <scancode-select
+                                [items]="scanCodeOptions"
+                                [selectedId]="getScancodeSelectedId(i)"
+                                (selectedIdChange)="onScancodeChange(i, $event)">
+                            </scancode-select>
+                            <div class="btn-group btn-group-sm argument-modifiers">
+                                <button type="button" class="btn"
+                                        *ngFor="let modifier of getScancodeModifiers(i); trackBy:modifiersTrackBy"
+                                        [class.btn-default]="!modifier.checked"
+                                        [class.btn-primary]="modifier.checked"
+                                        (click)="toggleScancodeModifier(i, modifier)">
+                                    {{ modifier.text }}
+                                </button>
+                            </div>
+                        </div>
+                    </ng-template>
+                    <ng-template [ngIf]="!hasMacroArgumentDeclarations || ['any', 'string', 'int', 'float'].includes(getMacroArgumentType(i))">
+                        <input type="text" class="form-control"
+                               [class.is-invalid]="!isMacroArgumentValid(i)"
+                               [ngModel]="macroArgument.value"
+                               (ngModelChange)="onMacroArgumentChange($event, i)"
+                               [ngbTooltip]="isMacroArgumentValid(i) ? null : 'Invalid value for ' + getMacroArgumentType(i) + ' argument'">
+                    </ng-template>
                 </td>
-                <td class="col-controls arguments">
+                <td class="col-controls arguments" *ngIf="!hasMacroArgumentDeclarations">
                     <button type="button"
                             class="btn btn-link p-0"
                             aria-label="Remove macro argument"
